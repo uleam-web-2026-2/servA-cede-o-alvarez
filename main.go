@@ -8,7 +8,7 @@ import (
 )
 func main() {
  db, err := sql.Open("pgx",
- "postgres://postgres:Mathias1245@localhost:5432/mesa_ayuda")
+ "postgres://postgres:Sam@123xd@localhost:5432/mesa_ayuda")
  if err != nil {
  log.Fatal(err)
  }
