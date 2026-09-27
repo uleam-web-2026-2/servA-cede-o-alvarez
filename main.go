@@ -9,6 +9,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
@@ -18,14 +19,20 @@ func main() {
 	reset := flag.Bool("reset", false, "borra las tablas y arranca con la base vacia")
 	flag.Parse()
 
-	dsn := "host=localhost port=5432 user=postgres password=Sam@123xd dbname=deficit_calorico sslmode=disable"
-	db, err := gorm.Open(postgres.Open(dsn))
+	cfg, err := config.Cargar()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL))
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	if *reset {
-		db.Migrator().DropTable(&planes.Plan{}, &planes.Cliente{})
+		if err := db.Migrator().DropTable(&planes.Plan{}, &planes.Cliente{}); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	if err := db.Debug().AutoMigrate(&planes.Cliente{}, &planes.Plan{}); err != nil {
@@ -66,6 +73,12 @@ func main() {
 		panic("ruta de prueba para recuperacion")
 	})
 
-	log.Println("alimentacion para deficit calorico en :8080")
-	log.Fatal(http.ListenAndServe(":8080", r))
+	servidor := &http.Server{
+		Addr:              ":" + cfg.Puerto,
+		Handler:           r,
+		ReadHeaderTimeout: cfg.TiempoEspera,
+	}
+
+	log.Printf("alimentacion para deficit calorico en :%s", cfg.Puerto)
+	log.Fatal(servidor.ListenAndServe())
 }

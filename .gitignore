@@ -3,5 +3,6 @@
 bin/
 .env
 .env.*
+.env.atras
 .DS_Store
 *.log

@@ -125,7 +125,6 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 func (m *Manejador) listar(w http.ResponseWriter, r *http.Request) {
 	var lista []Plan
 	estado := strings.TrimSpace(r.URL.Query().Get("estado"))
-	consulta := m.DB.Debug().Preload("Cliente").Order("id")
 
 	if estado != "" {
 		if !estadosValidos[estado] {
@@ -133,6 +132,10 @@ func (m *Manejador) listar(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+	}
+
+	consulta := m.DB.Debug().Preload("Cliente").Order("id")
+	if estado != "" {
 		consulta = consulta.Where("estado = ?", estado)
 	}
 
