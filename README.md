@@ -9,8 +9,8 @@ Aplicaciones Web II (TDI-610) - Aplicacion para el Servidor Web (IS-503)
 
 | Integrante | Usuario de GitHub | Paralelo |
 | --- | --- | --- |
-| [Apellidos Nombres] | [usuario] | [Servidor Web A / Web II A / Web II B] |
-| [Apellidos Nombres] | [usuario] | [Servidor Web A / Web II A / Web II B] |
+| [Alvarez Mendoza Santiago Joel] | [usuario] | [Servidor Web A] |
+| [Cedeño Zambrano Alejandro Emilio] | [usuario] | [Servidor Web A] |
 
 ## El producto
 
@@ -27,7 +27,7 @@ CREATE DATABASE deficit_calorico;
 La conexion configurada en `main.go` usa:
 
 ```text
-host=localhost port=5432 user=postgres password=Sam@123xd dbname=deficit_calorico
+host=localhost port=5432 user=postgres password=" dbname=deficit_calorico
 ```
 
 Para crear las tablas desde cero y cargar datos de ejemplo:
