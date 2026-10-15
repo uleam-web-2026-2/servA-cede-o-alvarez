@@ -1,0 +1,21 @@
+meta {
+  name: 04 - Cliente intenta cambiar estado
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/planes/{{planId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "Estado": "en_revision"
+  }
+}

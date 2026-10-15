@@ -13,6 +13,7 @@ import (
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
 )
 
 func main() {
@@ -35,11 +36,14 @@ func main() {
 		}
 	}
 
-	if err := db.Debug().AutoMigrate(&planes.Cliente{}, &planes.Plan{}); err != nil {
+	if err := db.Debug().AutoMigrate(&planes.Cliente{}, &planes.Plan{}, &sesion.Usuario{}); err != nil {
 		log.Fatal(err)
 	}
 
 	planes.Sembrar(db)
+	if err := sesion.Sembrar(db); err != nil {
+		log.Fatal("no se pudieron sembrar los usuarios: ", err)
+	}
 
 	r := chi.NewRouter()
 
@@ -67,7 +71,10 @@ func main() {
 		)
 	})
 
-	(&planes.Manejador{DB: db}).Rutas(r)
+	tokens := sesion.NuevosTokens(cfg.ClaveFirma)
+	login := &sesion.Manejador{DB: db, Tokens: tokens}
+	r.Post("/login", login.Login)
+	(&planes.Manejador{DB: db}).Rutas(r, tokens)
 
 	r.Get("/explotar", func(w http.ResponseWriter, r *http.Request) {
 		panic("ruta de prueba para recuperacion")

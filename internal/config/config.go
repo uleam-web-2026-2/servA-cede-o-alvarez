@@ -12,6 +12,7 @@ import (
 type Config struct {
 	DatabaseURL  string
 	Puerto       string
+	ClaveFirma   string
 	TiempoEspera time.Duration
 }
 
@@ -27,6 +28,11 @@ func Cargar() (Config, error) {
 	c.Puerto = os.Getenv("PUERTO")
 	if c.Puerto == "" {
 		c.Puerto = "8080"
+	}
+
+	c.ClaveFirma = os.Getenv("CLAVE_FIRMA")
+	if c.ClaveFirma == "" {
+		return c, fmt.Errorf("falta CLAVE_FIRMA (use una clave larga y aleatoria en .env)")
 	}
 
 	segundos := os.Getenv("TIEMPO_ESPERA_SEGUNDOS")

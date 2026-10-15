@@ -1,0 +1,300 @@
+openapi: 3.1.0
+info:
+  title: API de Planes de Alimentación para Déficit Calórico
+  version: 1.0.0
+  description: API para gestionar clientes y planes de alimentación orientados a déficit calórico.
+  license:
+    name: Uso académico
+    identifier: UNLICENSED
+servers:
+  - url: http://127.0.0.1:8080
+security:
+  - sesion: []
+paths:
+  /login:
+    post:
+      operationId: iniciarSesion
+      summary: Inicia sesión y entrega un token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+            example:
+              usuario: cliente_demo
+              clave: cliente-2026
+      responses:
+        '200':
+          description: Sesión iniciada correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /planes:
+    get:
+      operationId: listarPlanes
+      summary: Lista los planes de alimentación
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoPlan'
+      responses:
+        '200':
+          description: Lista de planes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaPlanes'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+    post:
+      operationId: crearPlan
+      summary: Crea un plan de alimentación
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanNuevo'
+      responses:
+        '201':
+          description: Plan creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+
+  /planes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      operationId: verPlan
+      summary: Consulta un plan por su identificador
+      responses:
+        '200':
+          description: Plan encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      operationId: cambiarEstadoPlan
+      summary: Cambia el estado de un plan; solo nutricionistas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Estado]
+              properties:
+                Estado:
+                  $ref: '#/components/schemas/EstadoPlan'
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+    put:
+      operationId: actualizarPlan
+      summary: Actualiza los datos de un plan; no modifica su estado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanActualizacion'
+      responses:
+        '200':
+          description: Plan actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+    delete:
+      operationId: borrarPlan
+      summary: Elimina un plan; solo nutricionistas
+      responses:
+        '200':
+          description: Plan eliminado
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /clientes:
+    get:
+      operationId: listarClientes
+      summary: Lista los clientes registrados
+      responses:
+        '200':
+          description: Lista de clientes
+        '401':
+          $ref: '#/components/responses/Error401'
+
+components:
+  securitySchemes:
+    sesion:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    EstadoPlan:
+      type: string
+      enum: [solicitado, en_revision, activo, finalizado]
+    Plan:
+      type: object
+      required: [ID, ClienteID, Nombre, CaloriasDiarias, Estado]
+      properties:
+        ID:
+          type: integer
+          readOnly: true
+        ClienteID:
+          type: integer
+        Nombre:
+          type: string
+        CaloriasDiarias:
+          type: integer
+          minimum: 1200
+          maximum: 3000
+        Estado:
+          $ref: '#/components/schemas/EstadoPlan'
+    PlanNuevo:
+      type: object
+      required: [ClienteID, Nombre, CaloriasDiarias, Estado]
+      properties:
+        ClienteID:
+          type: integer
+        Nombre:
+          type: string
+        CaloriasDiarias:
+          type: integer
+        Estado:
+          $ref: '#/components/schemas/EstadoPlan'
+    PlanActualizacion:
+      type: object
+      required: [Nombre, CaloriasDiarias, Estado]
+      properties:
+        Nombre:
+          type: string
+        CaloriasDiarias:
+          type: integer
+        Estado:
+          $ref: '#/components/schemas/EstadoPlan'
+    Credenciales:
+      type: object
+      required: [usuario, clave]
+      properties:
+        usuario:
+          type: string
+        clave:
+          type: string
+          format: password
+    RespuestaPlanes:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plan'
+    Error:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: object
+          properties:
+            codigo:
+              type: string
+            mensaje:
+              type: string
+  responses:
+    Error400:
+      description: Solicitud inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error401:
+      description: Falta un token válido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: El rol no tiene permisos para la operación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error404:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error422:
+      description: Regla de negocio incumplida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
 	"gorm.io/gorm"
 )
 
@@ -29,13 +30,28 @@ type entradaActualizarPlan struct {
 	Estado          string
 }
 
-func (m *Manejador) Rutas(r chi.Router) {
-	r.Post("/planes", m.crear)
-	r.Get("/planes", m.listar)
-	r.Get("/planes/{id}", m.verUno)
-	r.Put("/planes/{id}", m.actualizar)
-	r.Delete("/planes/{id}", m.borrar)
-	r.Get("/clientes", m.listarClientes)
+func (m *Manejador) Rutas(r chi.Router, tokenArgs ...*sesion.Tokens) {
+	if len(tokenArgs) == 0 || tokenArgs[0] == nil {
+		r.Post("/planes", m.crear)
+		r.Get("/planes", m.listar)
+		r.Get("/planes/{id}", m.verUno)
+		r.Patch("/planes/{id}", m.cambiarEstado)
+		r.Put("/planes/{id}", m.actualizar)
+		r.Delete("/planes/{id}", m.borrar)
+		r.Get("/clientes", m.listarClientes)
+		return
+	}
+	tokens := tokenArgs[0]
+	conSesion := r.With(tokens.Autenticar)
+	conSesion.Post("/planes", m.crear)
+	conSesion.Get("/planes", m.listar)
+	conSesion.Get("/planes/{id}", m.verUno)
+	conSesion.Get("/clientes", m.listarClientes)
+
+	soloNutricionista := conSesion.With(sesion.SoloRol(sesion.RolNutricionista))
+	soloNutricionista.Patch("/planes/{id}", m.cambiarEstado)
+	soloNutricionista.Put("/planes/{id}", m.actualizar)
+	soloNutricionista.Delete("/planes/{id}", m.borrar)
 }
 
 func leerID(w http.ResponseWriter, r *http.Request) (uint, bool) {
@@ -179,7 +195,7 @@ func (m *Manejador) actualizar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nombre, estado, ok := validarCamposPlan(entrada.Nombre, entrada.CaloriasDiarias, entrada.Estado)
+	nombre, _, ok := validarCamposPlan(entrada.Nombre, entrada.CaloriasDiarias, entrada.Estado)
 	if !ok {
 		respuesta.Error(
 			w,
@@ -204,7 +220,8 @@ func (m *Manejador) actualizar(w http.ResponseWriter, r *http.Request) {
 
 	existente.Nombre = nombre
 	existente.CaloriasDiarias = entrada.CaloriasDiarias
-	existente.Estado = estado
+	// El estado solo puede cambiar mediante PATCH, respetando la máquina de
+	// estados del negocio. PUT actualiza únicamente los datos del plan.
 
 	if err := m.DB.Debug().Save(&existente).Error; err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo actualizar el plan")
@@ -212,6 +229,55 @@ func (m *Manejador) actualizar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respuesta.Exito(w, http.StatusOK, existente)
+}
+
+func (m *Manejador) cambiarEstado(w http.ResponseWriter, r *http.Request) {
+	id, ok := leerID(w, r)
+	if !ok {
+		return
+	}
+
+	var entrada struct {
+		Estado string `json:"Estado"`
+	}
+	if !leerJSON(w, r, &entrada) {
+		return
+	}
+
+	entrada.Estado = strings.TrimSpace(entrada.Estado)
+	if _, existe := siguientes[entrada.Estado]; !existe {
+		respuesta.Error(w, http.StatusUnprocessableEntity, "estado_no_permitido", "el estado indicado no existe")
+		return
+	}
+
+	var plan Plan
+	err := m.DB.Debug().First(&plan, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
+		return
+	}
+	if err != nil {
+		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo buscar el plan")
+		return
+	}
+
+	if !puedePasar(plan.Estado, entrada.Estado) {
+		respuesta.Error(
+			w,
+			http.StatusUnprocessableEntity,
+			"transicion_no_permitida",
+			"no se puede pasar de "+plan.Estado+" a "+entrada.Estado,
+		)
+		return
+	}
+
+	plan.Estado = entrada.Estado
+	if err := m.DB.Debug().Save(&plan).Error; err != nil {
+		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo actualizar el estado del plan")
+		return
+	}
+
+	respuesta.Exito(w, http.StatusOK, plan)
 }
 
 func (m *Manejador) borrar(w http.ResponseWriter, r *http.Request) {

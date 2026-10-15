@@ -39,3 +39,32 @@
 **Por qué, en nuestro negocio:** el plan pertenece al historial nutricional de un cliente. Si se cambia el cliente de un plan ya creado, se mezclan datos de seguimiento y se pierde trazabilidad.
 
 **Qué pasaría con la otra opción:** permitir cambiar `ClienteID` podria mover un plan a otro cliente por error. Para corregir una asignacion equivocada, preferimos borrar el plan incorrecto y crear uno nuevo con el cliente correcto.
+
+## Semana 7 · D1 · Qué nivel lleva cada ruta
+
+| Ruta | Nivel | Por qué |
+| --- | --- | --- |
+| `POST /login` | Pública | Es la puerta para que el cliente o el nutricionista obtenga un token. |
+| `GET /planes` | Con sesión | Los planes contienen información nutricional asociada a clientes y no deben consultarse de forma anónima. |
+| `GET /planes/{id}` | Con sesión | La consulta de un plan requiere identificar al usuario que solicita la información. |
+| `GET /clientes` | Con sesión | La lista de clientes contiene datos personales y solo debe estar disponible para usuarios autenticados. |
+| `POST /planes` | Con sesión | La solicitud de un plan requiere una sesión para registrar una petición asociada a un cliente. |
+| `PATCH /planes/{id}` | Solo `nutricionista` | Cambiar el estado representa una decisión profesional sobre la evolución del plan. |
+| `PUT /planes/{id}` | Solo `nutricionista` | La modificación de los datos del plan debe quedar bajo control del profesional responsable. |
+| `DELETE /planes/{id}` | Solo `nutricionista` | Eliminar un plan puede afectar el historial nutricional del cliente. |
+
+## Semana 7 · D2 · La ruta de un solo rol
+
+**Decisión:** `PATCH /planes/{id}` es una ruta exclusiva del rol `nutricionista`.
+
+**Por qué:** el cambio de estado confirma que el plan fue revisado y aprobado profesionalmente. Si un cliente pudiera activarlo o finalizarlo, podría saltarse la revisión nutricional y alterar el seguimiento de su plan.
+
+**Qué descartamos:** permitir que el cliente cambie directamente el estado. El cliente puede solicitar un plan, pero la revisión, activación y finalización corresponden al nutricionista.
+
+## Semana 7 · D3 · La transición prohibida
+
+**Transición:** de `solicitado` a `activo`.
+
+**Por qué el negocio no la permite:** todo plan solicitado debe pasar primero por `en_revision`. Activarlo directamente permitiría utilizar un plan que todavía no ha sido evaluado por un nutricionista.
+
+**Qué responde y dónde se valida:** responde `422` con el código `transicion_no_permitida`. La transición se valida en `internal/planes/estado.go`, mediante `puedePasar`, y se aplica en `internal/planes/manejadores.go`, dentro de `cambiarEstado`.

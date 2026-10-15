@@ -1,0 +1,21 @@
+meta {
+  name: 06 - Transicion prohibida
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/planes/{{planProhibidoId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenNutricionista}}
+}
+
+body:json {
+  {
+    "Estado": "activo"
+  }
+}

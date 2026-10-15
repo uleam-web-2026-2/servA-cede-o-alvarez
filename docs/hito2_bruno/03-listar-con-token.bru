@@ -1,0 +1,15 @@
+meta {
+  name: 03 - Listar planes con token de cliente
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/planes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
