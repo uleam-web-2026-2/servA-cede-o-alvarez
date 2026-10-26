@@ -68,3 +68,19 @@
 **Por qué el negocio no la permite:** todo plan solicitado debe pasar primero por `en_revision`. Activarlo directamente permitiría utilizar un plan que todavía no ha sido evaluado por un nutricionista.
 
 **Qué responde y dónde se valida:** responde `422` con el código `transicion_no_permitida`. La transición se valida en `internal/planes/estado.go`, mediante `puedePasar`, y se aplica en `internal/planes/manejadores.go`, dentro de `cambiarEstado`.
+
+## Semana 8 · Estructura
+
+**Estructura elegida:** organizamos la entidad principal `Plan` en tres responsabilidades: handler HTTP, servicio de negocio y repositorio de persistencia.
+
+| Ubicación | Responsabilidad |
+| --- | --- |
+| `internal/planes/manejadores.go` | Recibe las peticiones HTTP, valida el formato de entrada, obtiene parámetros de la URL y construye las respuestas HTTP. |
+| `internal/planes/servicio.go` | Coordina los casos de uso de `Plan`, especialmente el cambio de estado y sus reglas de negocio. No depende de HTTP. |
+| `internal/planes/repositorio.go` | Concentra las operaciones de persistencia con GORM y PostgreSQL. |
+| `internal/planes/estado.go` | Define la máquina de estados y determina si una transición está permitida. No conoce HTTP ni PostgreSQL. |
+| `internal/planes/modelos.go` | Contiene los structs `Cliente` y `Plan`, además de los estados válidos. |
+
+**Por qué:** esta separación evita mezclar el protocolo HTTP, las reglas del negocio y los detalles de la base de datos. También permite probar la máquina de estados sin levantar el servidor ni conectarse a PostgreSQL.
+
+**Qué cambiaríamos si cambiara la base de datos:** modificaríamos principalmente `internal/planes/repositorio.go` y la configuración de conexión. Los handlers, el servicio, la máquina de estados y las pruebas de reglas del negocio no deberían cambiar porque no dependen directamente del motor de persistencia.

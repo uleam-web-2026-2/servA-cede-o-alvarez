@@ -14,7 +14,15 @@ import (
 )
 
 type Manejador struct {
-	DB *gorm.DB
+	DB       *gorm.DB
+	Servicio *ServicioPlan
+}
+
+func NuevoManejador(db *gorm.DB) *Manejador {
+	return &Manejador{
+		DB:       db,
+		Servicio: &ServicioPlan{Repositorio: &RepositorioPlan{DB: db}},
+	}
 }
 
 type entradaCrearPlan struct {
@@ -77,9 +85,10 @@ func leerJSON(w http.ResponseWriter, r *http.Request, destino any) bool {
 }
 
 func (m *Manejador) validarCliente(clienteID uint) bool {
-	var total int64
-	m.DB.Model(&Cliente{}).Where("id = ?", clienteID).Count(&total)
-	return total > 0
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+	return m.Servicio.ClienteExiste(clienteID)
 }
 
 func validarCamposPlan(nombre string, calorias int, estado string) (string, string, bool) {
@@ -130,7 +139,10 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 		Estado:          estado,
 	}
 
-	if err := m.DB.Debug().Create(&plan).Error; err != nil {
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+	if err := m.Servicio.Crear(&plan); err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo guardar el plan")
 		return
 	}
@@ -139,7 +151,6 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Manejador) listar(w http.ResponseWriter, r *http.Request) {
-	var lista []Plan
 	estado := strings.TrimSpace(r.URL.Query().Get("estado"))
 
 	if estado != "" {
@@ -150,12 +161,11 @@ func (m *Manejador) listar(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	consulta := m.DB.Debug().Preload("Cliente").Order("id")
-	if estado != "" {
-		consulta = consulta.Where("estado = ?", estado)
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
 	}
-
-	if err := consulta.Find(&lista).Error; err != nil {
+	lista, err := m.Servicio.Listar(estado)
+	if err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo listar los planes")
 		return
 	}
@@ -169,8 +179,10 @@ func (m *Manejador) verUno(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var plan Plan
-	err := m.DB.Debug().Preload("Cliente").First(&plan, id).Error
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+	plan, err := m.Servicio.Buscar(id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return
@@ -206,8 +218,10 @@ func (m *Manejador) actualizar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var existente Plan
-	err := m.DB.Debug().First(&existente, id).Error
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+	existente, err := m.Servicio.Repositorio.Buscar(id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return
@@ -223,7 +237,7 @@ func (m *Manejador) actualizar(w http.ResponseWriter, r *http.Request) {
 	// El estado solo puede cambiar mediante PATCH, respetando la máquina de
 	// estados del negocio. PUT actualiza únicamente los datos del plan.
 
-	if err := m.DB.Debug().Save(&existente).Error; err != nil {
+	if err := m.Servicio.Repositorio.Guardar(&existente); err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo actualizar el plan")
 		return
 	}
@@ -250,30 +264,25 @@ func (m *Manejador) cambiarEstado(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var plan Plan
-	err := m.DB.Debug().First(&plan, id).Error
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+
+	plan, err := m.Servicio.CambiarEstado(id, entrada.Estado)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return
 	}
+	if err != nil && strings.HasPrefix(err.Error(), "estado_no_permitido") {
+		respuesta.Error(w, http.StatusUnprocessableEntity, "estado_no_permitido", "el estado indicado no existe")
+		return
+	}
 	if err != nil {
+		if strings.HasPrefix(err.Error(), "transicion_no_permitida") {
+			respuesta.Error(w, http.StatusUnprocessableEntity, "transicion_no_permitida", err.Error())
+			return
+		}
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo buscar el plan")
-		return
-	}
-
-	if !puedePasar(plan.Estado, entrada.Estado) {
-		respuesta.Error(
-			w,
-			http.StatusUnprocessableEntity,
-			"transicion_no_permitida",
-			"no se puede pasar de "+plan.Estado+" a "+entrada.Estado,
-		)
-		return
-	}
-
-	plan.Estado = entrada.Estado
-	if err := m.DB.Debug().Save(&plan).Error; err != nil {
-		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo actualizar el estado del plan")
 		return
 	}
 
@@ -286,13 +295,16 @@ func (m *Manejador) borrar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res := m.DB.Debug().Delete(&Plan{}, id)
-	if res.Error != nil {
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+	filas, err := m.Servicio.Borrar(id)
+	if err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo borrar el plan")
 		return
 	}
 
-	if res.RowsAffected == 0 {
+	if filas == 0 {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return
 	}
@@ -301,8 +313,11 @@ func (m *Manejador) borrar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Manejador) listarClientes(w http.ResponseWriter, r *http.Request) {
-	var clientes []Cliente
-	if err := m.DB.Debug().Preload("Planes").Order("id").Find(&clientes).Error; err != nil {
+	if m.Servicio == nil {
+		m.Servicio = &ServicioPlan{Repositorio: &RepositorioPlan{DB: m.DB}}
+	}
+	clientes, err := m.Servicio.ListarClientes()
+	if err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo listar los clientes")
 		return
 	}

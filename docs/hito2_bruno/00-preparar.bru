@@ -1,0 +1,24 @@
+meta {
+  name: 00 - Preparar un plan nuevo
+  type: http
+  seq: 0
+}
+
+post {
+  url: {{baseUrl}}/planes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "ClienteID": 1,
+    "Nombre": "Plan de demostracion",
+    "CaloriasDiarias": 1600,
+    "Estado": "solicitado"
+  }
+}

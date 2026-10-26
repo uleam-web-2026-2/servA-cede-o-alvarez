@@ -74,7 +74,7 @@ func main() {
 	tokens := sesion.NuevosTokens(cfg.ClaveFirma)
 	login := &sesion.Manejador{DB: db, Tokens: tokens}
 	r.Post("/login", login.Login)
-	(&planes.Manejador{DB: db}).Rutas(r, tokens)
+	planes.NuevoManejador(db).Rutas(r, tokens)
 
 	r.Get("/explotar", func(w http.ResponseWriter, r *http.Request) {
 		panic("ruta de prueba para recuperacion")
