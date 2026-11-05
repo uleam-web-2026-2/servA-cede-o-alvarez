@@ -2,7 +2,12 @@ openapi: 3.1.0
 info:
   title: API de Planes de Alimentación para Déficit Calórico
   version: 1.0.0
-  description: API para gestionar clientes y planes de alimentación orientados a déficit calórico.
+  description: >-
+    API para gestionar planes de alimentación y seguimiento nutricional.
+    Plan y Cliente describen la implementación actual. PlanAlimenticio y Usuario
+    describen el modelo objetivo del Hito 1; Usuario no es la cuenta de login.
+    Las operaciones cuyo resumen termina en (plan) son propuestas y todavía no
+    están implementadas. Sus permisos y respuestas constituyen el contrato previsto.
   license:
     name: Uso académico
     identifier: UNLICENSED
@@ -77,7 +82,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Plan'
+                $ref: '#/components/schemas/RespuestaPlan'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -102,7 +107,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Plan'
+                $ref: '#/components/schemas/RespuestaPlan'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -112,6 +117,10 @@ paths:
     patch:
       operationId: cambiarEstadoPlan
       summary: Cambia el estado de un plan; solo nutricionistas
+      description: >-
+        Flujo permitido solicitado → en_revision → activo → finalizado.
+        solicitado → activo está prohibido y devuelve 422 cuando el token
+        es válido y pertenece a un nutricionista. PUT no cambia el estado.
       requestBody:
         required: true
         content:
@@ -128,7 +137,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Plan'
+                $ref: '#/components/schemas/RespuestaPlan'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -154,7 +163,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Plan'
+                $ref: '#/components/schemas/RespuestaPlan'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -171,6 +180,17 @@ paths:
       responses:
         '200':
           description: Plan eliminado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: object
+                    properties:
+                      mensaje: {type: string, example: plan borrado}
+        '400': {$ref: '#/components/responses/Error400'}
         '401':
           $ref: '#/components/responses/Error401'
         '403':
@@ -185,8 +205,265 @@ paths:
       responses:
         '200':
           description: Lista de clientes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/Cliente'}
         '401':
           $ref: '#/components/responses/Error401'
+
+  /usuarios:
+    get:
+      operationId: listarUsuariosPlaneado
+      summary: Lista usuarios del negocio (plan)
+      description: Solo nutricionista. Usuario representa clientes y nutricionistas, no las cuentas de autenticación.
+      responses:
+        '200':
+          description: Usuarios del negocio
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/Usuario'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+  /objetivos:
+    get:
+      operationId: listarObjetivosPlaneado
+      summary: Consulta objetivos nutricionales (plan)
+      description: Cliente consulta los propios; nutricionista consulta todos.
+      responses:
+        '200':
+          description: Objetivos con referencia al usuario propietario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/Objetivo'}
+        '401': {$ref: '#/components/responses/Error401'}
+  /alimentos:
+    get:
+      operationId: listarAlimentosPlaneado
+      summary: Consulta el catálogo nutricional (plan)
+      responses:
+        '200':
+          description: Alimentos y nutrientes por porción base
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/Alimento'}
+        '401': {$ref: '#/components/responses/Error401'}
+  /planes-alimenticios:
+    get:
+      operationId: listarPlanesAlimenticiosPlaneado
+      summary: Consulta planes del modelo completo (plan)
+      description: >-
+        Propuesta para el modelo completo del Hito 1. No sustituye a /planes,
+        que actualmente devuelve Plan. Cliente consulta los propios y nutricionista todos.
+      responses:
+        '200':
+          description: Planes con cliente y nutricionista asignados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/PlanAlimenticio'}
+        '401': {$ref: '#/components/responses/Error401'}
+  /planes/{id}/comidas:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      operationId: listarComidasPlaneado
+      summary: Consulta las comidas de un plan (plan)
+      description: Cliente consulta las de sus planes; nutricionista consulta todas.
+      responses:
+        '200':
+          description: Comidas programadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/Comida'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+  /comidas/{id}/detalles:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      operationId: listarDetallesComidaPlaneado
+      summary: Consulta alimentos y cantidades de una comida (plan)
+      description: Cliente consulta las de sus planes; nutricionista consulta todas.
+      responses:
+        '200':
+          description: Relación entre comida y alimentos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/DetalleComida'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+  /consumos:
+    get:
+      operationId: listarConsumosPlaneado
+      summary: Consulta consumos registrados (plan)
+      description: Cliente consulta los propios; nutricionista consulta todos.
+      responses:
+        '200':
+          description: Consumos del seguimiento nutricional
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/Consumo'}
+        '401': {$ref: '#/components/responses/Error401'}
+    post:
+      operationId: registrarConsumoPlaneado
+      summary: Registra un consumo del cliente (plan)
+      description: Solo cliente; usuario_id debe corresponder al usuario autenticado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Consumo'}
+      responses:
+        '201':
+          description: Consumo creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos: {$ref: '#/components/schemas/Consumo'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '422': {$ref: '#/components/responses/Error422'}
+  /actividades-fisicas:
+    get:
+      operationId: listarActividadesFisicasPlaneado
+      summary: Consulta actividades físicas (plan)
+      description: Cliente consulta las propias; nutricionista consulta todas.
+      responses:
+        '200':
+          description: Actividades registradas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/ActividadFisica'}
+        '401': {$ref: '#/components/responses/Error401'}
+    post:
+      operationId: registrarActividadFisicaPlaneado
+      summary: Registra una actividad física (plan)
+      description: Solo cliente; usuario_id debe corresponder al usuario autenticado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ActividadFisica'}
+      responses:
+        '201':
+          description: Actividad creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos: {$ref: '#/components/schemas/ActividadFisica'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '422': {$ref: '#/components/responses/Error422'}
+  /registros-peso:
+    get:
+      operationId: listarRegistrosPesoPlaneado
+      summary: Consulta el historial de peso (plan)
+      description: Cliente consulta el propio; nutricionista consulta todos.
+      responses:
+        '200':
+          description: Mediciones de peso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: array
+                    items: {$ref: '#/components/schemas/RegistroPeso'}
+        '401': {$ref: '#/components/responses/Error401'}
+    post:
+      operationId: registrarPesoPlaneado
+      summary: Registra una medición de peso (plan)
+      description: Solo cliente; usuario_id debe corresponder al usuario autenticado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegistroPeso'}
+      responses:
+        '201':
+          description: Medición creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos: {$ref: '#/components/schemas/RegistroPeso'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '422': {$ref: '#/components/responses/Error422'}
 
 components:
   securitySchemes:
@@ -195,6 +472,115 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    Usuario:
+      type: object
+      description: Modelo previsto del negocio; distinto de las cuentas utilizadas por /login.
+      required: [id, nombre, correo, rol]
+      properties:
+        id: {type: integer, readOnly: true}
+        nombre: {type: string}
+        correo: {type: string, format: email}
+        rol: {type: string, enum: [cliente, nutricionista]}
+    Objetivo:
+      type: object
+      required: [id, usuario_id, peso_meta_kg, calorias_diarias_meta, fecha_inicio]
+      properties:
+        id: {type: integer, readOnly: true}
+        usuario_id: {type: integer, description: Referencia a Usuario; relación Usuario 1 a N Objetivo.}
+        peso_meta_kg: {type: number}
+        calorias_diarias_meta: {type: integer}
+        fecha_inicio: {type: string, format: date}
+        fecha_objetivo: {type: string, format: date}
+    Alimento:
+      type: object
+      required: [id, nombre, porcion_base_g, calorias_kcal, proteinas_g, carbohidratos_g, grasas_g]
+      properties:
+        id: {type: integer, readOnly: true}
+        nombre: {type: string}
+        porcion_base_g: {type: number}
+        calorias_kcal: {type: number}
+        proteinas_g: {type: number}
+        carbohidratos_g: {type: number}
+        grasas_g: {type: number}
+    PlanAlimenticio:
+      type: object
+      description: Modelo completo previsto en Hito 1. La implementación actual usa Plan y Cliente y no incluye aún nutricionista_id ni creado.
+      required: [id, cliente_id, nutricionista_id, nombre, calorias_diarias, estado, creado]
+      properties:
+        id: {type: integer, readOnly: true}
+        cliente_id: {type: integer, description: Referencia a Usuario con rol cliente.}
+        nutricionista_id: {type: integer, description: Referencia a Usuario con rol nutricionista.}
+        nombre: {type: string}
+        calorias_diarias: {type: integer, minimum: 1200, maximum: 3000}
+        estado: {$ref: '#/components/schemas/EstadoPlan'}
+        creado: {type: string, format: date-time, readOnly: true}
+    Comida:
+      type: object
+      required: [id, plan_id, dia_plan, momento, nombre]
+      properties:
+        id: {type: integer, readOnly: true}
+        plan_id: {type: integer, description: Referencia a PlanAlimenticio; un plan contiene muchas comidas.}
+        dia_plan: {type: integer}
+        momento: {type: string, enum: [desayuno, media_manana, almuerzo, media_tarde, cena]}
+        nombre: {type: string}
+    DetalleComida:
+      type: object
+      description: Entidad de unión de la relación N a M entre Comida y Alimento.
+      required: [id, comida_id, alimento_id, cantidad_g]
+      properties:
+        id: {type: integer, readOnly: true}
+        comida_id: {type: integer, description: Referencia a Comida.}
+        alimento_id: {type: integer, description: Referencia a Alimento.}
+        cantidad_g: {type: number}
+    Consumo:
+      type: object
+      required: [id, usuario_id, alimento_id, cantidad_g, registrado]
+      properties:
+        id: {type: integer, readOnly: true}
+        usuario_id: {type: integer, description: Referencia a Usuario; un cliente registra muchos consumos.}
+        alimento_id: {type: integer, description: Referencia a Alimento.}
+        cantidad_g: {type: number}
+        registrado: {type: string, format: date-time}
+    ActividadFisica:
+      type: object
+      required: [id, usuario_id, tipo, duracion_min, fecha_hora]
+      properties:
+        id: {type: integer, readOnly: true}
+        usuario_id: {type: integer, description: Referencia a Usuario; un cliente registra muchas actividades.}
+        tipo: {type: string}
+        duracion_min: {type: integer}
+        fecha_hora: {type: string, format: date-time}
+    RegistroPeso:
+      type: object
+      required: [id, usuario_id, peso_kg, registrado]
+      properties:
+        id: {type: integer, readOnly: true}
+        usuario_id: {type: integer, description: Referencia a Usuario; un cliente tiene muchas mediciones.}
+        peso_kg: {type: number}
+        registrado: {type: string, format: date-time}
+    Cliente:
+      type: object
+      description: Modelo actualmente implementado en internal/planes/modelos.go.
+      required: [ID, Nombre, Correo, ObjetivoCalorico]
+      properties:
+        ID: {type: integer, readOnly: true}
+        Nombre: {type: string}
+        Correo: {type: string}
+        ObjetivoCalorico: {type: integer}
+        Planes:
+          type: array
+          items: {$ref: '#/components/schemas/Plan'}
+    RespuestaPlan:
+      type: object
+      required: [ok, datos]
+      properties:
+        ok: {type: boolean, const: true}
+        datos: {$ref: '#/components/schemas/Plan'}
+    ErrorSesion:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
     EstadoPlan:
       type: string
       enum: [solicitado, en_revision, activo, finalizado]
@@ -207,6 +593,8 @@ components:
           readOnly: true
         ClienteID:
           type: integer
+        Cliente:
+          $ref: '#/components/schemas/Cliente'
         Nombre:
           type: string
         CaloriasDiarias:
@@ -279,13 +667,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/ErrorSesion'
     Error403:
       description: El rol no tiene permisos para la operación
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/ErrorSesion'
     Error404:
       description: Recurso no encontrado
       content:
