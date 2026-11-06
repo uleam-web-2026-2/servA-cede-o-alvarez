@@ -40,7 +40,6 @@ func TestManejadorCrearRechazaJSONInvalido(t *testing.T) {
 		cuerpo string
 	}{
 		{nombre: "JSON malformado", cuerpo: `{"Nombre":`},
-		{nombre: "campo desconocido", cuerpo: `{"ClienteID":1,"Nombre":"Plan","CaloriasDiarias":1600,"Estado":"activo","Extra":true}`},
 	}
 
 	for _, caso := range casos {
@@ -61,7 +60,6 @@ func TestManejadorCrearRechazaDatosInvalidos(t *testing.T) {
 		{nombre: "nombre vacio", cuerpo: `{"ClienteID":1,"Nombre":" ","CaloriasDiarias":1600,"Estado":"activo"}`},
 		{nombre: "calorias bajo minimo", cuerpo: `{"ClienteID":1,"Nombre":"Plan","CaloriasDiarias":1199,"Estado":"activo"}`},
 		{nombre: "calorias sobre maximo", cuerpo: `{"ClienteID":1,"Nombre":"Plan","CaloriasDiarias":3001,"Estado":"activo"}`},
-		{nombre: "estado desconocido", cuerpo: `{"ClienteID":1,"Nombre":"Plan","CaloriasDiarias":1600,"Estado":"pausado"}`},
 	}
 
 	for _, caso := range casos {
@@ -71,6 +69,28 @@ func TestManejadorCrearRechazaDatosInvalidos(t *testing.T) {
 				t.Fatalf("estado HTTP=%d, codigo=%q; se esperaba 422 datos_invalidos", estado, resultado.Error.Codigo)
 			}
 		})
+	}
+}
+
+func TestCrearPlanDTOIgnoraIDYEstadoEnviadosPorCliente(t *testing.T) {
+	var entrada CrearPlanPeticion
+	if err := json.Unmarshal([]byte(`{"ID":77,"ClienteID":1,"Nombre":"Plan","CaloriasDiarias":1600,"Estado":"finalizado"}`), &entrada); err != nil {
+		t.Fatal(err)
+	}
+	plan := entrada.aEntidad()
+	if plan.ID != 0 || plan.Estado != "" {
+		t.Fatalf("el DTO permitió controlar ID=%d Estado=%q", plan.ID, plan.Estado)
+	}
+}
+
+func TestActualizarPlanDTOIgnoraEstadoEnviadoPorCliente(t *testing.T) {
+	var entrada ActualizarPlanPeticion
+	if err := json.Unmarshal([]byte(`{"Nombre":"Plan actualizado","CaloriasDiarias":1700,"Estado":"finalizado"}`), &entrada); err != nil {
+		t.Fatal(err)
+	}
+	plan := entrada.aEntidad()
+	if plan.Estado != "" {
+		t.Fatalf("el DTO permitió controlar Estado=%q", plan.Estado)
 	}
 }
 

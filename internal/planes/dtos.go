@@ -1,0 +1,91 @@
+package planes
+
+// CrearPlanPeticion acepta únicamente los datos que el cliente puede elegir.
+// ID y Estado se asignan en el servidor.
+type CrearPlanPeticion struct {
+	ClienteID       uint   `json:"ClienteID"`
+	Nombre          string `json:"Nombre"`
+	CaloriasDiarias int    `json:"CaloriasDiarias"`
+}
+
+func (p CrearPlanPeticion) aEntidad() Plan {
+	return Plan{ClienteID: p.ClienteID, Nombre: p.Nombre, CaloriasDiarias: p.CaloriasDiarias}
+}
+
+// ActualizarPlanPeticion no permite cambiar el cliente, el ID ni el estado.
+type ActualizarPlanPeticion struct {
+	Nombre          string `json:"Nombre"`
+	CaloriasDiarias int    `json:"CaloriasDiarias"`
+}
+
+func (p ActualizarPlanPeticion) aEntidad() Plan {
+	return Plan{Nombre: p.Nombre, CaloriasDiarias: p.CaloriasDiarias}
+}
+
+type ClienteResumenRespuesta struct {
+	ID               uint   `json:"ID"`
+	Nombre           string `json:"Nombre"`
+	Correo           string `json:"Correo"`
+	ObjetivoCalorico int    `json:"ObjetivoCalorico"`
+}
+
+type PlanRespuesta struct {
+	ID              uint                     `json:"ID"`
+	ClienteID       uint                     `json:"ClienteID"`
+	Cliente         *ClienteResumenRespuesta `json:"Cliente,omitempty"`
+	Nombre          string                   `json:"Nombre"`
+	CaloriasDiarias int                      `json:"CaloriasDiarias"`
+	Estado          string                   `json:"Estado"`
+}
+
+type ClienteRespuesta struct {
+	ID               uint            `json:"ID"`
+	Nombre           string          `json:"Nombre"`
+	Correo           string          `json:"Correo"`
+	ObjetivoCalorico int             `json:"ObjetivoCalorico"`
+	Planes           []PlanRespuesta `json:"Planes,omitempty"`
+}
+
+func nuevaPlanRespuesta(p Plan) PlanRespuesta {
+	respuesta := PlanRespuesta{
+		ID: p.ID, ClienteID: p.ClienteID, Nombre: p.Nombre,
+		CaloriasDiarias: p.CaloriasDiarias, Estado: p.Estado,
+	}
+	if p.Cliente != nil {
+		respuesta.Cliente = &ClienteResumenRespuesta{
+			ID: p.Cliente.ID, Nombre: p.Cliente.Nombre,
+			Correo: p.Cliente.Correo, ObjetivoCalorico: p.Cliente.ObjetivoCalorico,
+		}
+	}
+	return respuesta
+}
+
+func nuevaClienteRespuesta(c Cliente) ClienteRespuesta {
+	respuesta := ClienteRespuesta{
+		ID: c.ID, Nombre: c.Nombre, Correo: c.Correo,
+		ObjetivoCalorico: c.ObjetivoCalorico,
+	}
+	if len(c.Planes) > 0 {
+		respuesta.Planes = make([]PlanRespuesta, 0, len(c.Planes))
+		for _, plan := range c.Planes {
+			respuesta.Planes = append(respuesta.Planes, nuevaPlanRespuesta(plan))
+		}
+	}
+	return respuesta
+}
+
+func nuevasPlanesRespuestas(lista []Plan) []PlanRespuesta {
+	respuestas := make([]PlanRespuesta, 0, len(lista))
+	for _, plan := range lista {
+		respuestas = append(respuestas, nuevaPlanRespuesta(plan))
+	}
+	return respuestas
+}
+
+func nuevosClientesRespuestas(lista []Cliente) []ClienteRespuesta {
+	respuestas := make([]ClienteRespuesta, 0, len(lista))
+	for _, cliente := range lista {
+		respuestas = append(respuestas, nuevaClienteRespuesta(cliente))
+	}
+	return respuestas
+}

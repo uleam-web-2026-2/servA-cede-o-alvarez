@@ -18,17 +18,15 @@ El negocio ofrece planes de alimentacion para personas que buscan deficit calori
 
 ## Como levantar el servidor
 
-Antes de levantar el servidor, cree la base de datos en PostgreSQL:
+Antes de levantar el servidor, cree la base de datos en PostgreSQL y configure las variables de `.env` a partir de `.env.example`:
 
 ```sql
 CREATE DATABASE deficit_calorico;
 ```
 
-La conexion configurada en `main.go` usa:
+La conexión se configura mediante `DATABASE_URL`. También debe definir una clave de firma JWT y las contraseñas de las cuentas de demostración en `CLAVE_FIRMA`, `CLIENTE_DEMO_CLAVE` y `NUTRICIONISTA_DEMO_CLAVE`.
 
-```text
-host=localhost port=5432 user=postgres password=" dbname=deficit_calorico
-```
+Las cuentas `cliente_demo` y `nutricionista_demo` se crean desde esas variables cuando arranca el servidor.
 
 Para crear las tablas desde cero y cargar datos de ejemplo:
 
@@ -44,11 +42,17 @@ go run .
 
 El servidor responde en `http://localhost:8080`.
 
-Requisitos: Go 1.22 o superior y PostgreSQL funcionando.
+Requisitos: Go 1.27.1 o superior, PostgreSQL y sqlc 1.31.1 para regenerar el adaptador.
 
 ## Base de datos
 
-La base usa GORM y PostgreSQL. `AutoMigrate` crea las tablas `clientes` y `planes`; `planes` tiene la clave foranea `cliente_id`.
+La base usa GORM y PostgreSQL. `AutoMigrate` crea las tablas `clientes`, `planes` y `cuentas`; `planes` tiene la clave foránea `cliente_id`. sqlc usa `db/schema.sql` y `db/consultas.sql` para las operaciones `Buscar` y `Guardar` de planes; las demás consultas siguen en GORM.
+
+Para regenerar el código después de cambiar el esquema o las consultas:
+
+```bash
+sqlc generate
+```
 
 ## Forma de respuesta
 
@@ -83,10 +87,11 @@ Ejemplo de cuerpo para crear un plan:
 {
   "ClienteID": 1,
   "Nombre": "Plan semanal bajo en calorias",
-  "CaloriasDiarias": 1600,
-  "Estado": "solicitado"
+  "CaloriasDiarias": 1600
 }
 ```
+
+El servidor asigna el ID y crea el plan con estado `solicitado`. `PUT /planes/{id}` solo recibe `Nombre` y `CaloriasDiarias`; el estado se cambia con `PATCH`.
 
 Revision cruzada: pendiente de ejecutar con otra pareja.
 
@@ -122,8 +127,12 @@ docs/ficha_negocio.md   -> ficha del negocio
 docs/decisiones.md      -> decisiones tecnicas de los talleres
 internal/middleware/    -> middleware propios de registro y recuperacion
 internal/planes/         -> modelos, semilla y CRUD del negocio
+internal/almacen/        -> adaptadores de persistencia GORM y sqlc
+internal/almacen/filas/  -> código generado por sqlc; no editar a mano
 internal/respuesta/     -> envoltura JSON unica para exitos y errores
 internal/tickets/       -> codigo de apoyo de la semana 2
 pruebas.sh              -> script de revision del contrato HTTP de S2
 main.go                 -> conexion, migracion y rutas
+db/                      -> esquema y consultas SQL para sqlc
+docs/taller10/           -> evidencias y notas del taller
 ```

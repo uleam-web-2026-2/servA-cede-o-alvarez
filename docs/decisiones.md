@@ -84,3 +84,30 @@
 **Por qué:** esta separación evita mezclar el protocolo HTTP, las reglas del negocio y los detalles de la base de datos. También permite probar la máquina de estados sin levantar el servidor ni conectarse a PostgreSQL.
 
 **Qué cambiaríamos si cambiara la base de datos:** modificaríamos principalmente `internal/planes/repositorio.go` y la configuración de conexión. Los handlers, el servicio, la máquina de estados y las pruebas de reglas del negocio no deberían cambiar porque no dependen directamente del motor de persistencia.
+
+## Semana 10 · Transacciones
+
+### D1 · El caso
+
+Actualmente no hay un caso de uso que escriba dos filas de negocio y que requiera una transacción explícita. Crear y actualizar un plan escriben una fila; cambiar el estado también guarda una sola fila. La semilla relaciona clientes y planes al iniciar el servidor, pero no es una operación iniciada por un usuario. Si el proyecto incorpora la publicación de un plan junto con sus comidas, ambas escrituras deberán confirmarse o revertirse juntas.
+
+### D2 · Opciones que consideramos
+
+1. Hacer que el servicio abra, confirme y revierta transacciones. Eso le obligaría a conocer una abstracción de transacción adicional y complicaría el repositorio falso usado por sus pruebas.
+2. Exponer en el repositorio un método de caso de uso que agrupe las escrituras. Cada adaptador ejecutaría ese método dentro de su propia transacción, y el repositorio falso podría representar el resultado sin importar GORM ni sqlc.
+
+### D3 · La que elegimos y por qué
+
+Elegimos la segunda opción para una futura publicación de plan con sus comidas. El límite transaccional queda en el adaptador de persistencia y el servicio conserva una dependencia sobre la interfaz del negocio.
+
+### D4 · La que descartamos y por qué
+
+Descartamos que el servicio administre `Begin`, `Commit` y `Rollback`: esos conceptos varían entre GORM y `database/sql`, filtrarían detalles del motor al caso de uso y exigirían que las pruebas falsas imitaran un ciclo de vida que no forma parte de la regla del negocio.
+
+### D5 · Con sqlc
+
+El adaptador sqlc iniciaría una transacción con `BeginTx`, construiría las consultas con `Queries.WithTx(tx)`, ejecutaría ambas escrituras y haría `Commit`; ante cualquier error haría `Rollback`. El adaptador GORM usaría `DB.Transaction`. El servicio llamaría al mismo método de repositorio en ambos casos, así que su lógica y sus pruebas no cambiarían.
+
+### D6 · Archivos
+
+En esta entrega se documenta la decisión en este archivo. No se agregan tablas, operaciones ni transacciones porque el negocio actual no tiene un caso de uso que escriba dos filas de negocio. Si se implementa la publicación de un plan con sus comidas, el cambio abarcaría la interfaz en `internal/planes/repositorio.go`, el servicio en `internal/planes/servicio.go` y las implementaciones de `internal/almacen` para GORM y sqlc.

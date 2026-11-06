@@ -9,6 +9,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/almacen"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
@@ -36,12 +37,12 @@ func main() {
 		}
 	}
 
-	if err := db.Debug().AutoMigrate(&planes.Cliente{}, &planes.Plan{}, &sesion.Usuario{}); err != nil {
+	if err := db.AutoMigrate(&planes.Cliente{}, &planes.Plan{}, &sesion.Usuario{}); err != nil {
 		log.Fatal(err)
 	}
 
 	planes.Sembrar(db)
-	if err := sesion.Sembrar(db); err != nil {
+	if err := sesion.Sembrar(db, cfg.ClaveClienteDemo, cfg.ClaveNutricionistaDemo); err != nil {
 		log.Fatal("no se pudieron sembrar los usuarios: ", err)
 	}
 
@@ -74,7 +75,14 @@ func main() {
 	tokens := sesion.NuevosTokens(cfg.ClaveFirma)
 	login := &sesion.Manejador{DB: db, Tokens: tokens}
 	r.Post("/login", login.Login)
-	planes.NuevoManejador(db).Rutas(r, tokens)
+	repoGorm := &almacen.PlanesGorm{DB: db}
+	conexion, err := db.DB()
+	if err != nil {
+		log.Fatal("no se pudo obtener la conexión para sqlc: ", err)
+	}
+	repoPlanes := almacen.NuevoPlanesSqlc(repoGorm, conexion)
+	servicioPlanes := planes.NuevoServicio(repoPlanes)
+	planes.NuevoManejador(servicioPlanes).Rutas(r, tokens)
 
 	r.Get("/explotar", func(w http.ResponseWriter, r *http.Request) {
 		panic("ruta de prueba para recuperacion")

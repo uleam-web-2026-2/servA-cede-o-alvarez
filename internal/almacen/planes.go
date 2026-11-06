@@ -1,0 +1,57 @@
+package almacen
+
+import (
+	"errors"
+
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
+	"gorm.io/gorm"
+)
+
+// PlanesGorm implementa las operaciones que todavía usan GORM.
+type PlanesGorm struct {
+	DB *gorm.DB
+}
+
+var _ planes.Repositorio = (*PlanesGorm)(nil)
+
+func (r *PlanesGorm) Crear(plan *planes.Plan) error {
+	return r.DB.Create(plan).Error
+}
+
+func (r *PlanesGorm) ClienteExiste(clienteID uint) bool {
+	var total int64
+	return r.DB.Model(&planes.Cliente{}).Where("id = ?", clienteID).Count(&total).Error == nil && total > 0
+}
+
+func (r *PlanesGorm) Listar(estado string) ([]planes.Plan, error) {
+	var lista []planes.Plan
+	consulta := r.DB.Preload("Cliente").Order("id")
+	if estado != "" {
+		consulta = consulta.Where("estado = ?", estado)
+	}
+	return lista, consulta.Find(&lista).Error
+}
+
+func (r *PlanesGorm) ListarClientes() ([]planes.Cliente, error) {
+	var clientes []planes.Cliente
+	err := r.DB.Preload("Planes").Order("id").Find(&clientes).Error
+	return clientes, err
+}
+
+func (r *PlanesGorm) Buscar(id uint) (planes.Plan, error) {
+	var plan planes.Plan
+	err := r.DB.Preload("Cliente").First(&plan, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return planes.Plan{}, planes.ErrNoExiste
+	}
+	return plan, err
+}
+
+func (r *PlanesGorm) Guardar(plan *planes.Plan) error {
+	return r.DB.Save(plan).Error
+}
+
+func (r *PlanesGorm) Borrar(id uint) (int64, error) {
+	res := r.DB.Delete(&planes.Plan{}, id)
+	return res.RowsAffected, res.Error
+}

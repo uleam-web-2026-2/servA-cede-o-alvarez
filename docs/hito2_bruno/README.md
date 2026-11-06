@@ -10,14 +10,11 @@ planId = ID de un plan en estado solicitado
 planProhibidoId = ID de otro plan en estado solicitado
 tokenCliente = token obtenido con cliente_demo
 tokenNutricionista = token obtenido con nutricionista_demo
+clienteDemoClave = valor de CLIENTE_DEMO_CLAVE en .env
+nutricionistaDemoClave = valor de NUTRICIONISTA_DEMO_CLAVE en .env
 ```
 
-Usuarios de prueba:
-
-```text
-cliente_demo / cliente-2026
-nutricionista_demo / nutricionista-2026
-```
+Las contraseñas no se guardan en la colección; toma sus valores del archivo `.env` local.
 
 ## Preparación
 

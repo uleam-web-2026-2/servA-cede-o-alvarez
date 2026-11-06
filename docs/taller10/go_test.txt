@@ -1,0 +1,9 @@
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez	[no test files]
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/almacen	[no test files]
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/almacen/filas	[no test files]
+ok  	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config	1.080s
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware	[no test files]
+ok  	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes	1.932s
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta	[no test files]
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion	[no test files]
+?   	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/tickets	[no test files]

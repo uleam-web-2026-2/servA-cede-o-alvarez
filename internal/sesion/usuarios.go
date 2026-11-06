@@ -22,10 +22,10 @@ type Usuario struct {
 
 func (Usuario) TableName() string { return "cuentas" }
 
-func Sembrar(db *gorm.DB) error {
+func Sembrar(db *gorm.DB, claveCliente, claveNutricionista string) error {
 	ejemplos := []struct{ nombre, rol, clave string }{
-		{"cliente_demo", RolCliente, "cliente-2026"},
-		{"nutricionista_demo", RolNutricionista, "nutricionista-2026"},
+		{"cliente_demo", RolCliente, claveCliente},
+		{"nutricionista_demo", RolNutricionista, claveNutricionista},
 	}
 	for _, e := range ejemplos {
 		resumen, err := bcrypt.GenerateFromPassword([]byte(e.clave), bcrypt.DefaultCost)
