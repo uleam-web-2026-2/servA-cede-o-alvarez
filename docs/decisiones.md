@@ -84,3 +84,34 @@
 **Por qué:** esta separación evita mezclar el protocolo HTTP, las reglas del negocio y los detalles de la base de datos. También permite probar la máquina de estados sin levantar el servidor ni conectarse a PostgreSQL.
 
 **Qué cambiaríamos si cambiara la base de datos:** modificaríamos principalmente `internal/planes/repositorio.go` y la configuración de conexión. Los handlers, el servicio, la máquina de estados y las pruebas de reglas del negocio no deberían cambiar porque no dependen directamente del motor de persistencia.
+
+## Semana 10 · Transacciones
+
+### D1 · El caso
+
+Actualmente no hay un caso de uso implementado que escriba dos filas de negocio y que requiera una transacción explícita. Crear y actualizar un plan escriben una fila; cambiar el estado también guarda una sola fila. La semilla relaciona clientes y planes al iniciar el servidor, pero no es una operación iniciada por un usuario.
+
+El caso equivalente a confirmar y cobrar, aplicado a nuestro negocio, sería **activar un plan y crear sus comidas**. La operación cambiaría el plan de `en_revision` a `activo` y registraría las comidas de ese plan. Si el cambio de estado se guarda pero falla la creación de una comida, el cliente tendría un plan activo incompleto. Por eso ambas escrituras deberían confirmarse o revertirse juntas.
+
+Actualmente no lo implementamos porque `Comida` todavía es una entidad planificada y no existe como tabla activa ni como endpoint del servidor.
+
+### D2 · Opciones que consideramos
+
+1. Hacer que el servicio abra, confirme y revierta la transacción. Eso haría que el servicio conociera detalles de GORM o `database/sql` y complicaría el repositorio falso usado por sus pruebas.
+2. Exponer en el repositorio una operación que agrupe el cambio del plan y la creación de sus comidas. Cada adaptador ejecutaría esa operación dentro de su propia transacción, mientras el servicio seguiría dependiendo solo de la interfaz.
+
+### D3 · La que elegimos y por qué
+
+Elegimos la segunda opción para la futura activación de un plan con sus comidas. El límite transaccional queda en el adaptador de persistencia: el adaptador GORM usaría una transacción de GORM y el adaptador sqlc usaría `BeginTx` y `Queries.WithTx`. El servicio conserva una dependencia únicamente sobre la interfaz del negocio.
+
+### D4 · La que descartamos y por qué
+
+Descartamos que el servicio administre `Begin`, `Commit` y `Rollback`: esos conceptos varían entre GORM y `database/sql`, filtrarían detalles del motor al caso de uso y exigirían que las pruebas falsas imitaran un ciclo de vida que no forma parte de la regla del negocio. Tampoco agregamos una entidad `Pago`, porque no forma parte del alcance actual del modelo.
+
+### D5 · Con sqlc
+
+Cuando se implemente `Comida`, el adaptador sqlc iniciaría una transacción con `BeginTx`, construiría las consultas con `Queries.WithTx(tx)`, cambiaría el estado del plan, insertaría sus comidas y haría `Commit`; ante cualquier error haría `Rollback`. El adaptador GORM usaría `DB.Transaction`. El servicio llamaría al mismo método del repositorio en ambos casos, así que su lógica y sus pruebas no cambiarían.
+
+### D6 · Archivos
+
+En esta entrega solo se documenta la decisión. No se agregan tablas, operaciones ni transacciones porque `Comida` todavía no está implementada. Si se implementa la activación de un plan con sus comidas, el cambio abarcaría la interfaz en `internal/planes/repositorio.go`, el servicio en `internal/planes/servicio.go`, los DTOs y las implementaciones de `internal/almacen` para GORM y sqlc. Las seis peticiones actuales no cambian.

@@ -29,7 +29,7 @@ paths:
               $ref: '#/components/schemas/Credenciales'
             example:
               usuario: cliente_demo
-              clave: cliente-2026
+              clave: valor_configurado_en_el_entorno
       responses:
         '200':
           description: Sesión iniciada correctamente
@@ -570,6 +570,14 @@ components:
         Planes:
           type: array
           items: {$ref: '#/components/schemas/Plan'}
+    ClienteResumen:
+      type: object
+      required: [ID, Nombre, Correo, ObjetivoCalorico]
+      properties:
+        ID: {type: integer, readOnly: true}
+        Nombre: {type: string}
+        Correo: {type: string}
+        ObjetivoCalorico: {type: integer}
     RespuestaPlan:
       type: object
       required: [ok, datos]
@@ -594,7 +602,7 @@ components:
         ClienteID:
           type: integer
         Cliente:
-          $ref: '#/components/schemas/Cliente'
+          $ref: '#/components/schemas/ClienteResumen'
         Nombre:
           type: string
         CaloriasDiarias:
@@ -605,7 +613,7 @@ components:
           $ref: '#/components/schemas/EstadoPlan'
     PlanNuevo:
       type: object
-      required: [ClienteID, Nombre, CaloriasDiarias, Estado]
+      required: [ClienteID, Nombre, CaloriasDiarias]
       properties:
         ClienteID:
           type: integer
@@ -613,18 +621,14 @@ components:
           type: string
         CaloriasDiarias:
           type: integer
-        Estado:
-          $ref: '#/components/schemas/EstadoPlan'
     PlanActualizacion:
       type: object
-      required: [Nombre, CaloriasDiarias, Estado]
+      required: [Nombre, CaloriasDiarias]
       properties:
         Nombre:
           type: string
         CaloriasDiarias:
           type: integer
-        Estado:
-          $ref: '#/components/schemas/EstadoPlan'
     Credenciales:
       type: object
       required: [usuario, clave]

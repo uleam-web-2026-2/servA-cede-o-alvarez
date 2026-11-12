@@ -2,12 +2,12 @@
 
 ## 1 · Usuarios de ejemplo
 
-| Usuario | Rol | Contraseña de ejemplo |
+| Usuario | Rol | Configuración de contraseña |
 | --- | --- | --- |
-| `cliente_demo` | cliente | `cliente-2026` |
-| `nutricionista_demo` | nutricionista | `nutricionista-2026` |
+| `cliente_demo` | cliente | Variable `CLIENTE_DEMO_CLAVE` en `.env` |
+| `nutricionista_demo` | nutricionista | Variable `NUTRICIONISTA_DEMO_CLAVE` en `.env` |
 
-Estas credenciales son inventadas y se usan únicamente para la demostración.
+Las contraseñas se mantienen fuera del repositorio y se usan únicamente para la demostración local.
 
 ## 2 · Las seis peticiones
 

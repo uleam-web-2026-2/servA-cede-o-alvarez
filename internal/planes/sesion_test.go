@@ -12,7 +12,7 @@ import (
 func routerProtegidoParaPruebas() (*chi.Mux, *sesion.Tokens) {
 	tokens := sesion.NuevosTokens("secreto-solo-para-pruebas")
 	r := chi.NewRouter()
-	(&Manejador{DB: nil}).Rutas(r, tokens)
+	(&Manejador{}).Rutas(r, tokens)
 	return r, tokens
 }
 

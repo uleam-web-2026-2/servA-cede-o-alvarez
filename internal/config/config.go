@@ -10,10 +10,12 @@ import (
 )
 
 type Config struct {
-	DatabaseURL  string
-	Puerto       string
-	ClaveFirma   string
-	TiempoEspera time.Duration
+	DatabaseURL            string
+	Puerto                 string
+	ClaveFirma             string
+	ClaveClienteDemo       string
+	ClaveNutricionistaDemo string
+	TiempoEspera           time.Duration
 }
 
 func Cargar() (Config, error) {
@@ -33,6 +35,14 @@ func Cargar() (Config, error) {
 	c.ClaveFirma = os.Getenv("CLAVE_FIRMA")
 	if c.ClaveFirma == "" {
 		return c, fmt.Errorf("falta CLAVE_FIRMA (use una clave larga y aleatoria en .env)")
+	}
+	c.ClaveClienteDemo = os.Getenv("CLIENTE_DEMO_CLAVE")
+	if c.ClaveClienteDemo == "" {
+		return c, fmt.Errorf("falta CLIENTE_DEMO_CLAVE para sembrar la cuenta de demostración")
+	}
+	c.ClaveNutricionistaDemo = os.Getenv("NUTRICIONISTA_DEMO_CLAVE")
+	if c.ClaveNutricionistaDemo == "" {
+		return c, fmt.Errorf("falta NUTRICIONISTA_DEMO_CLAVE para sembrar la cuenta de demostración")
 	}
 
 	segundos := os.Getenv("TIEMPO_ESPERA_SEGUNDOS")

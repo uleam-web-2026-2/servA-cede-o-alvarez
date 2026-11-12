@@ -9,12 +9,12 @@ type Cliente struct {
 }
 
 type Plan struct {
-	ID              uint     `json:"ID"`
-	ClienteID       uint     `json:"ClienteID"`
-	Cliente         *Cliente `json:"Cliente,omitempty"`
-	Nombre          string   `json:"Nombre"`
-	CaloriasDiarias int      `json:"CaloriasDiarias"`
-	Estado          string   `json:"Estado"`
+	ID              uint
+	ClienteID       uint
+	Cliente         *Cliente
+	Nombre          string
+	CaloriasDiarias int
+	Estado          string
 }
 
 var estadosValidos = map[string]bool{
