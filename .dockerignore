@@ -1,0 +1,8 @@
+# Secretos y archivos de configuración de la máquina.
+.env
+.env.*
+!.env.example
+
+# Historia y archivos generados localmente.
+.git
+*.exe

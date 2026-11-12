@@ -115,3 +115,21 @@ Cuando se implemente `Comida`, el adaptador sqlc iniciaría una transacción con
 ### D6 · Archivos
 
 En esta entrega solo se documenta la decisión. No se agregan tablas, operaciones ni transacciones porque `Comida` todavía no está implementada. Si se implementa la activación de un plan con sus comidas, el cambio abarcaría la interfaz en `internal/planes/repositorio.go`, el servicio en `internal/planes/servicio.go`, los DTOs y las implementaciones de `internal/almacen` para GORM y sqlc. Las seis peticiones actuales no cambian.
+
+## Semana 11 · El contenedor
+
+### D1 · Qué entra en la imagen
+
+La imagen final contiene únicamente el binario estático `/servidor`, construido en la primera etapa con Go 1.27 y `CGO_ENABLED=0`. Las herramientas de compilación, el código fuente y las dependencias quedan en la etapa `compilacion`. El `.dockerignore` impide que `.env` y `.git` entren al contexto de construcción; sin esa exclusión, `.env` llegaría al contexto y podría terminar disponible durante la compilación.
+
+### D2 · Dónde está la base, vista desde el contenedor
+
+Dentro del contenedor, `localhost` apunta al propio contenedor de la API, no al PostgreSQL de la máquina. Para la prueba individual usamos `host.docker.internal`, que permite llegar al PostgreSQL publicado en el host. En un servidor real no dependeríamos de esa dirección: la API y la base deberían comunicarse mediante una red de Docker Compose y el nombre del servicio de base de datos.
+
+### D3 · Los puertos
+
+La opción `-p 8080:8080` publica el puerto `8080` de la máquina a través del puerto `8080` del contenedor. El número de la derecha debe coincidir con `PUERTO`, que es el puerto donde escucha la API dentro del contenedor. Si no coincide, Docker puede arrancar el contenedor, pero las peticiones no llegarán al servidor.
+
+### D4 · La hora
+
+La máquina local y la imagen distroless pueden usar zonas horarias diferentes. Por eso una fecha puede verse con la misma hora instantánea expresada en otra zona, por ejemplo con `Z` en UTC. La API debe transportar fechas como instantes completos y el cliente debe interpretar correctamente el offset; no se debe asumir que la representación textual tiene que conservar la misma zona local.
