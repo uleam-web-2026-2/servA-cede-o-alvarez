@@ -1,0 +1,1 @@
+2026/11/12 23:36:17 falta DATABASE_URL (copie .env.example a .env y complete la contrasena)

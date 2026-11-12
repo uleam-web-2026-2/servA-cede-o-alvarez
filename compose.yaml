@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    env_file:
+      - .env.compose
+    volumes:
+      - deficit-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d deficit_calorico"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.compose
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PUERTO:-8080}:${PUERTO:-8080}"
+
+volumes:
+  deficit-postgres-data:

@@ -4,6 +4,8 @@ bin/
 .env
 .env.*
 !.env.example
+.env.docker
+.env.compose
 .env.atras
 .DS_Store
 *.log

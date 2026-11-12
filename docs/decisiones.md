@@ -133,3 +133,23 @@ La opción `-p 8080:8080` publica el puerto `8080` de la máquina a través del 
 ### D4 · La hora
 
 La máquina local y la imagen distroless pueden usar zonas horarias diferentes. Por eso una fecha puede verse con la misma hora instantánea expresada en otra zona, por ejemplo con `Z` en UTC. La API debe transportar fechas como instantes completos y el cliente debe interpretar correctamente el offset; no se debe asumir que la representación textual tiene que conservar la misma zona local.
+
+### D5 · Cómo encuentra la API a la base
+
+En la ejecución standalone, `DATABASE_URL` usa `host.docker.internal` para que el contenedor pueda alcanzar PostgreSQL publicado en la máquina host. En Compose, la API usa `host=db`, porque `db` es el nombre DNS del servicio dentro de la red privada creada por Compose. No usamos `localhost` dentro de Compose: allí apuntaría al contenedor de la API.
+
+### D6 · Orden de arranque
+
+El servicio `db` tiene un healthcheck con `pg_isready`. `api` declara `depends_on` con la condición `service_healthy`, por lo que Compose espera a que PostgreSQL acepte conexiones antes de iniciar la API. Esto evita que el servidor falle durante la migración por una base que todavía está arrancando.
+
+### D7 · Persistencia de datos
+
+PostgreSQL usa el volumen nombrado `deficit-postgres-data`, montado en `/var/lib/postgresql`, que es la ruta compatible con la estructura versionada de PostgreSQL 18. El volumen conserva las tablas y filas cuando se recrean los contenedores. `docker compose down -v` lo elimina deliberadamente para repetir una prueba limpia.
+
+### D8 · Manejo de secretos
+
+`compose.yaml` no contiene contraseñas ni `CLAVE_FIRMA`. Los valores llegan desde `.env.compose`, un archivo local ignorado por Git. `.env.docker` se usa para la prueba standalone y también está ignorado. El `.dockerignore` evita que `.env` y los archivos locales de configuración entren al contexto de construcción.
+
+### D9 · Puertos publicados
+
+La API publica `PUERTO` del contenedor en el mismo puerto del host mediante `${PUERTO:-8080}:${PUERTO:-8080}`. PostgreSQL no publica su puerto hacia el host en Compose: la API lo alcanza internamente por `db:5432`. Así se mantiene la base dentro de la red del stack y solo se expone el endpoint HTTP.

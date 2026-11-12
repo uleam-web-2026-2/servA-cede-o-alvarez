@@ -1,0 +1,8 @@
+
+2026/11/12 23:36:32 failed to connect to `user=postgres database=deficit_calorico`:
+2026/11/12 23:36:32 [35m/src/main.go:29
+[0m[31m[error] [0mfailed to initialize database, got error failed to connect to `user=postgres database=deficit_calorico`:
+	192.168.65.254:5432 (host.docker.internal): dial error: dial tcp 192.168.65.254:5432: connect: connection refused
+	[fdc4:f303:9324::254]:5432 (host.docker.internal): dial error: dial tcp [fdc4:f303:9324::254]:5432: connect: network is unreachable
+	192.168.65.254:5432 (host.docker.internal): dial error: dial tcp 192.168.65.254:5432: connect: connection refused
+	[fdc4:f303:9324::254]:5432 (host.docker.internal): dial error: dial tcp [fdc4:f303:9324::254]:5432: connect: network is unreachable

@@ -1,0 +1,15 @@
+NAME                         IMAGE                      COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+serva-cede-o-alvarez-api-1   serva-cede-o-alvarez-api   "/servidor"              api       About a minute ago   Up About a minute             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+serva-cede-o-alvarez-db-1    postgres:18                "docker-entrypoint.s…"   db        About a minute ago   Up About a minute (healthy)   5432/tcp
+api-1  | 2026/11/12 23:41:02 alimentacion para deficit calorico en :8080
+api-1  | 2026/11/12 23:41:45 GET /planes -> 401 (94.306µs)
+api-1  | 2026/11/12 23:41:45 POST /login -> 200 (61.311516ms)
+api-1  | 2026/11/12 23:41:45 GET /planes -> 200 (1.998338ms)
+api-1  | 2026/11/12 23:41:45 PATCH /planes/3 -> 403 (137.81µs)
+api-1  | 2026/11/12 23:41:45 POST /login -> 200 (62.193977ms)
+api-1  | 2026/11/12 23:41:45 PATCH /planes/3 -> 200 (2.583578ms)
+api-1  | 2026/11/12 23:41:45 PATCH /planes/2 -> 200 (5.479877ms)
+api-1  | 2026/11/12 23:42:08 POST /login -> 200 (56.799438ms)
+api-1  | 2026/11/12 23:42:08 POST /planes -> 201 (4.111163ms)
+api-1  | 2026/11/12 23:42:08 POST /login -> 200 (57.149759ms)
+api-1  | 2026/11/12 23:42:08 PATCH /planes/4 -> 422 (774.549µs)
