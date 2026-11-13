@@ -120,7 +120,7 @@ En esta entrega solo se documenta la decisión. No se agregan tablas, operacione
 
 ### D1 · Qué entra en la imagen
 
-La imagen final contiene únicamente el binario estático `/servidor`, construido en la primera etapa con Go 1.27 y `CGO_ENABLED=0`. Las herramientas de compilación, el código fuente y las dependencias quedan en la etapa `compilacion`. El `.dockerignore` impide que `.env` y `.git` entren al contexto de construcción; sin esa exclusión, `.env` llegaría al contexto y podría terminar disponible durante la compilación.
+La imagen final contiene únicamente el binario estático `/servidor`, construido en la primera etapa con Go 1.27 y `CGO_ENABLED=0`. La imagen final `deficit-api:latest` pesa aproximadamente 38.9 MB en disco y 11.7 MB de contenido, mientras que `deficit-api:compilacion` pesa aproximadamente 1.63 GB en disco y 389 MB de contenido. Las herramientas de compilación, el código fuente y las dependencias quedan en la etapa `compilacion`. El `.dockerignore` impide que `.env` y `.git` entren al contexto de construcción; sin esa exclusión, `.env` llegaría al contexto y podría terminar disponible durante la compilación.
 
 ### D2 · Dónde está la base, vista desde el contenedor
 
@@ -132,7 +132,7 @@ La opción `-p 8080:8080` publica el puerto `8080` de la máquina a través del 
 
 ### D4 · La hora
 
-La máquina local y la imagen distroless pueden usar zonas horarias diferentes. Por eso una fecha puede verse con la misma hora instantánea expresada en otra zona, por ejemplo con `Z` en UTC. La API debe transportar fechas como instantes completos y el cliente debe interpretar correctamente el offset; no se debe asumir que la representación textual tiene que conservar la misma zona local.
+Nuestra API actual no devuelve campos de fecha ni hora en sus respuestas, por lo que no observamos una diferencia horaria entre `go run` y el contenedor. En una futura versión sí afectaría a entidades como `RegistroPeso`, `Consumo`, `ActividadFisica` y `PlanAlimenticio`, porque contienen fechas y horas. En ese caso transportaríamos los instantes con zona horaria o UTC para evitar interpretaciones diferentes entre máquinas.
 
 ### D5 · Cómo encuentra la API a la base
 
