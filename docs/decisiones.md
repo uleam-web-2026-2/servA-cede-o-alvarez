@@ -153,3 +153,35 @@ PostgreSQL usa el volumen nombrado `deficit-postgres-data`, montado en `/var/lib
 ### D9 · Puertos publicados
 
 La API publica `PUERTO` del contenedor en el mismo puerto del host mediante `${PUERTO:-8080}:${PUERTO:-8080}`. PostgreSQL no publica su puerto hacia el host en Compose: la API lo alcanza internamente por `db:5432`. Así se mantiene la base dentro de la red del stack y solo se expone el endpoint HTTP.
+
+## Semana 12 · La seguridad de la API
+
+### D1 · Lo que encontramos y cerramos
+
+La auditoría encontró las consultas de GORM y sqlc que reciben valores derivados de peticiones: el filtro `estado`, los identificadores de ruta y el nombre de usuario del login. No encontramos texto del cliente pegado directamente al SQL. El filtro usa `Where("estado = ?", estado)`, los identificadores se convierten con `strconv.Atoi` antes de consultar y sqlc usa parámetros `$1`. La prueba con `estado=' OR 1=1 --` no devolvió registros adicionales; respondió `422` por estado inválido.
+
+### D2 · El origen que puede leer nuestras respuestas
+
+Permitimos únicamente `http://localhost:5173`, que será el origen del frontend local. No usamos `*` porque permitiría que cualquier frontend leyera respuestas de la API. CORS está registrado inmediatamente después de crear el router, antes del guardia y de las rutas, para que las peticiones `OPTIONS` no reciban `401`. Desde `http://malo.example` no se entrega `Access-Control-Allow-Origin`, aunque `curl` puede ejecutar la petición porque no es un navegador.
+
+### D3 · El límite del login
+
+Limitamos `POST /login` a 5 intentos por minuto por IP. El límite se aplica solo al login porque es la operación costosa que procesa contraseñas con bcrypt; no debe bloquear las consultas normales ni las seis peticiones del Hito 2. En la ráfaga, los primeros cinco intentos respondieron `401` y el sexto respondió `429` con `Retry-After: 60`.
+
+### D4 · Detrás de un proxy
+
+La IP se obtiene con `middleware.ClientIPFromRemoteAddr`, desde la dirección real de la conexión. Si la API queda detrás de un proxy, todas las peticiones podrían parecer venir de la IP del proxy y compartirían el mismo límite. No confiamos directamente en `X-Forwarded-For`, porque el cliente puede escribir esa cabecera; solo se podría usar después de configurar una lista de proxies confiables.
+
+## Semana 12 · Reto: mínimo privilegio en la base
+
+### D5 · Con qué usuario se conecta la API
+
+La API se conecta con el usuario `api_planes`, que no es superusuario ni dueño de las tablas. Tiene `CONNECT` sobre la base, `USAGE` sobre el esquema `public`, permisos `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `clientes`, `planes` y `cuentas`, y permisos de uso sobre sus secuencias para poder generar IDs. Al intentar borrar `planes`, PostgreSQL respondió `ERROR: must be owner of table planes` y la transacción terminó con `ROLLBACK`.
+
+### D6 · Quién crea y cambia las tablas
+
+Las tablas las crea y modifica el usuario administrador durante la preparación de la base. La API se ejecuta con `AUTO_MIGRATE=false`, por lo que su usuario limitado no intenta ejecutar `AutoMigrate` ni necesita ser dueño de las tablas. Si cambia un modelo, primero se debe aplicar la migración con el usuario administrador y después volver a arrancar la API con `api_planes`.
+
+### D7 · Lo que esto no frena
+
+El usuario limitado evita que una inyección pueda borrar tablas, crear roles o administrar la base completa. Sin embargo, una inyección que logre ejecutarse con los permisos de `api_planes` todavía podría leer, insertar, modificar o borrar datos de las tablas autorizadas. Por eso el mínimo privilegio reduce el impacto, pero no reemplaza la parametrización de consultas.

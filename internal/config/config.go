@@ -15,6 +15,7 @@ type Config struct {
 	ClaveFirma             string
 	ClaveClienteDemo       string
 	ClaveNutricionistaDemo string
+	AutoMigrate            bool
 	TiempoEspera           time.Duration
 }
 
@@ -43,6 +44,15 @@ func Cargar() (Config, error) {
 	c.ClaveNutricionistaDemo = os.Getenv("NUTRICIONISTA_DEMO_CLAVE")
 	if c.ClaveNutricionistaDemo == "" {
 		return c, fmt.Errorf("falta NUTRICIONISTA_DEMO_CLAVE para sembrar la cuenta de demostración")
+	}
+	auto := os.Getenv("AUTO_MIGRATE")
+	if auto == "" {
+		auto = "true"
+	}
+	var parseErr error
+	c.AutoMigrate, parseErr = strconv.ParseBool(auto)
+	if parseErr != nil {
+		return c, fmt.Errorf("AUTO_MIGRATE debe ser true o false, llego %q", auto)
 	}
 
 	segundos := os.Getenv("TIEMPO_ESPERA_SEGUNDOS")

@@ -4,14 +4,18 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/go-chi/httprate"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/almacen"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config"
-	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
+	appmiddleware "github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
@@ -31,14 +35,16 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if *reset {
+	if *reset && cfg.AutoMigrate {
 		if err := db.Migrator().DropTable(&planes.Plan{}, &planes.Cliente{}); err != nil {
 			log.Fatal(err)
 		}
 	}
 
-	if err := db.AutoMigrate(&planes.Cliente{}, &planes.Plan{}, &sesion.Usuario{}); err != nil {
-		log.Fatal(err)
+	if cfg.AutoMigrate {
+		if err := db.AutoMigrate(&planes.Cliente{}, &planes.Plan{}, &sesion.Usuario{}); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	planes.Sembrar(db)
@@ -48,8 +54,17 @@ func main() {
 
 	r := chi.NewRouter()
 
-	r.Use(middleware.Registro)
-	r.Use(middleware.Recuperacion)
+	// CORS debe ejecutarse antes del guardia para responder las peticiones
+	// OPTIONS del navegador sin exigir un token.
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
+		AllowedHeaders: []string{"Authorization", "Content-Type"},
+		MaxAge:         300,
+	}))
+	r.Use(middleware.ClientIPFromRemoteAddr)
+	r.Use(appmiddleware.Registro)
+	r.Use(appmiddleware.Recuperacion)
 
 	// Chi responde 404 y 405 en texto plano.
 	// Los sobrescribimos para mantener nuestra respuesta JSON.
@@ -74,7 +89,7 @@ func main() {
 
 	tokens := sesion.NuevosTokens(cfg.ClaveFirma)
 	login := &sesion.Manejador{DB: db, Tokens: tokens}
-	r.Post("/login", login.Login)
+	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/login", login.Login)
 	repoGorm := &almacen.PlanesGorm{DB: db}
 	conexion, err := db.DB()
 	if err != nil {
@@ -96,4 +111,9 @@ func main() {
 
 	log.Printf("alimentacion para deficit calorico en :%s", cfg.Puerto)
 	log.Fatal(servidor.ListenAndServe())
+}
+
+func porIP(r *http.Request) (string, error) {
+	ip := middleware.GetClientIP(r.Context())
+	return httprate.CanonicalizeIP(ip), nil
 }
