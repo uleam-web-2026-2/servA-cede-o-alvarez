@@ -158,11 +158,11 @@ La API publica `PUERTO` del contenedor en el mismo puerto del host mediante `${P
 
 ### D1 · Lo que encontramos y cerramos
 
-La auditoría encontró las consultas de GORM y sqlc que reciben valores derivados de peticiones: el filtro `estado`, los identificadores de ruta y el nombre de usuario del login. No encontramos texto del cliente pegado directamente al SQL. El filtro usa `Where("estado = ?", estado)`, los identificadores se convierten con `strconv.Atoi` antes de consultar y sqlc usa parámetros `$1`. La prueba con `estado=' OR 1=1 --` no devolvió registros adicionales; respondió `422` por estado inválido.
+La búsqueda produjo 19 coincidencias en el código Go. De ellas, 11 corresponden a operaciones o llamadas de persistencia que revisamos; las restantes son interfaces, configuración, rutas, mensajes o código sin SQL. No encontramos texto del cliente pegado directamente al SQL. El filtro usa `Where("estado = ?", estado)`, los identificadores se convierten con `strconv.Atoi` antes de consultar, `Delete` recibe un ID ya convertido y sqlc usa parámetros `$1`. La prueba con `estado=' OR 1=1 --` no devolvió registros adicionales; respondió `422` por estado inválido.
 
 ### D2 · El origen que puede leer nuestras respuestas
 
-Permitimos únicamente `http://localhost:5173`, que será el origen del frontend local. No usamos `*` porque permitiría que cualquier frontend leyera respuestas de la API. CORS está registrado inmediatamente después de crear el router, antes del guardia y de las rutas, para que las peticiones `OPTIONS` no reciban `401`. Desde `http://malo.example` no se entrega `Access-Control-Allow-Origin`, aunque `curl` puede ejecutar la petición porque no es un navegador.
+Permitimos únicamente `http://localhost:5173`, que es el origen del frontend local. Cuando publiquemos el frontend, cambiaremos la lista por el origen real de producción, previsto como `https://deficit-calorico.vercel.app`; no mantendremos ambos orígenes sin una necesidad concreta. No usamos `*` porque permitiría que cualquier frontend leyera respuestas de la API. CORS está registrado inmediatamente después de crear el router, antes del guardia y de las rutas, para que las peticiones `OPTIONS` no reciban `401`. Desde `http://malo.example` no se entrega `Access-Control-Allow-Origin`, aunque `curl` puede ejecutar la petición porque no es un navegador.
 
 ### D3 · El límite del login
 

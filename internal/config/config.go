@@ -47,7 +47,7 @@ func Cargar() (Config, error) {
 	}
 	auto := os.Getenv("AUTO_MIGRATE")
 	if auto == "" {
-		auto = "true"
+		auto = "false"
 	}
 	var parseErr error
 	c.AutoMigrate, parseErr = strconv.ParseBool(auto)

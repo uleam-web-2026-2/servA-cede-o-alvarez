@@ -8,6 +8,7 @@
 | `internal/almacen/planes.go:28-32` (`Where("estado = ?", estado)`) | Sí | `estado` viene de `?estado=` | Sí, usa `?` | Segura contra `' OR 1=1 --`. |
 | `internal/almacen/planes.go:43` (`First(&plan, id)`) | Sí | El ID viene de la ruta, pero ya fue convertido a `uint` | Sí, GORM recibe el ID como valor | Segura. |
 | `internal/almacen/planes.go:37, 43` (`Find`/`Preload`) | Sí | No incorporan texto del cliente al SQL | GORM construye la consulta | Seguras. |
+| `internal/almacen/planes.go:55` (`Delete(&planes.Plan{}, id)`) | Sí | El ID viene de la ruta, pero ya fue convertido a `uint` | Sí, GORM recibe el ID como valor | Segura. |
 | `internal/sesion/usuarios.go:36,60` (`Where("nombre = ?", ...)`) | Sí | El usuario viene del cuerpo de login | Sí, usa `?` | Segura. |
 | `main.go:92` y `config.go` | No | No | No aplica | Son configuración o mensajes, no consultas SQL. |
 
