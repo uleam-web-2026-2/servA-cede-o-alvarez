@@ -185,3 +185,39 @@ Las tablas las crea y modifica el usuario administrador durante la preparación 
 ### D7 · Lo que esto no frena
 
 El usuario limitado evita que una inyección pueda borrar tablas, crear roles o administrar la base completa. Sin embargo, una inyección que logre ejecutarse con los permisos de `api_planes` todavía podría leer, insertar, modificar o borrar datos de las tablas autorizadas. Por eso el mínimo privilegio reduce el impacto, pero no reemplaza la parametrización de consultas.
+
+## Semana 13 · los avisos en tiempo real
+
+### D1 · Por qué WebSocket y no SSE ni sondeo
+
+**Qué avisan y en qué sentido.** Cuando el nutricionista cambia el estado de un plan con `PATCH /planes/{id}` (`solicitado → en_revision → activo → finalizado`), el servidor le avisa al cliente dueño de ese plan con `{"tipo":"estado_cambiado","id":…,"estado":…}`. El aviso va en un solo sentido, del servidor al cliente: la página no manda nada por la conexión (`Conectar` usa `CloseRead`).
+
+**Por qué no nos basta el sondeo.** Con sondeo, la página tendría que pedir `GET /planes` cada cierto tiempo. El aviso tardaría hasta un intervalo completo (por ejemplo, 30 s), y cada cliente conectado haría esas peticiones aunque su plan no cambie en días: casi todas responderían lo mismo.
+
+**Por qué no SSE.** Para un aviso de un solo sentido, SSE bastaría. Quien se conecta hoy es el cliente desde el front en `http://localhost:5173`. `EventSource` solo existe en el navegador y tampoco deja poner `Authorization`, así que el token iría igual en la dirección. Elegimos WebSocket porque el hito 3 lo pide y porque tenemos prevista una app móvil para que el cliente siga su plan: allí no hay `EventSource`, y WebSocket tiene bibliotecas en todas las plataformas. No tenemos hoy mensajes del cliente hacia el servidor por esta conexión.
+
+**Qué nos cuesta.** Una dependencia nueva (`github.com/coder/websocket`), una conexión abierta y una goroutine por cada pestaña conectada, y un canal con espacio para 8 avisos por conexión. Tuvimos que agregar `Hijack` al `grabador` de `internal/middleware/middleware.go`: sin eso, `Registro` no dejaba pasar de HTTP a WebSocket. La ruta queda fuera del guardia (D3) y los avisos viven en la memoria de una sola copia de la API (D2).
+
+### D2 · Quién recibe cada aviso
+
+**La llave del mapa.** `Avisos` (`internal/transporte/avisos.go`) guarda `canales map[string]...` con el **nombre de la cuenta** como llave: el `nombre` del token (`Sesion.Nombre`), que es único en la tabla `cuentas` (`cliente_demo`, `cliente_dos_demo`, `nutricionista_demo`).
+
+**De dónde sale el dueño del plan.** Agregamos la columna `planes.dueno` (`Plan.Dueno`, migración `db/migraciones/013_planes_dueno.sql`). La llena `crear` en `internal/planes/manejadores.go` con `sesion.De(r).Nombre`. `CrearPlanPeticion` no tiene campo `Dueno`, así que el cuerpo no puede elegir otro dueño. No usamos `ClienteID` porque viene del cuerpo y apunta a la ficha nutricional de `clientes`, que no está unida a ninguna cuenta.
+
+**Qué hicimos para que coincidan.** El dueño y la llave salen del mismo campo del mismo token, y `BuscarPlan` (sqlc) ahora devuelve `p.dueno`, así `CambiarEstado` llama `Enviar(plan.Dueno, …)` con el mismo texto con el que el cliente abrió `/ws`. Los planes anteriores quedaron con `dueno = ''`, y el servicio no avisa si no hay dueño.
+
+**Si la conexión está lenta.** `Enviar` no espera: si el canal de esa conexión ya tiene 8 avisos sin entregar, el `select` con `default` descarta el nuevo. Así el `PATCH` no queda bloqueado mientras se tiene el mutex. El estado sí quedó guardado y el cliente lo ve al recargar `GET /planes`.
+
+**Con dos copias de la API.** Cada copia tiene su propio mapa en memoria. Si el `PATCH` llega a la copia A y el cliente está conectado a la copia B, el aviso no le llega. Compartir los avisos entre copias queda para la semana 14.
+
+### D3 · El token en la dirección
+
+**Por qué `/ws` va fuera del guardia.** `tokens.Autenticar` busca `Authorization: Bearer …`, y el navegador no deja poner cabeceras en `new WebSocket(...)`. Dentro del guardia, `/ws` respondería siempre 401. Por eso en `main.go` está `r.Get("/ws", avisos.Conectar)`, fuera de `conSesion`, y `Conectar` revisa `?token=` con el mismo `tokens.Leer` (misma firma y mismo vencimiento que el guardia).
+
+**Por qué antes de `Accept`.** Sin sesión, la respuesta es un 401 normal con nuestra envoltura (`sin_sesion`), y no se abre la conexión ni se registra nada en el mapa. Después de `Accept` ya no hay respuesta HTTP que dar: solo se podría cerrar el WebSocket con un código.
+
+**Para qué sirve el origen si ya hay token.** El token dice quién es; el origen dice desde qué página se abrió la conexión. CORS no protege los WebSocket, así que `OriginPatterns` en `Accept` aplica la misma regla de D2 de la semana 12: solo `origenFront` (`http://localhost:5173`, la misma constante que usa CORS en `main.go`). Desde `http://malo.example` la respuesta es 403, aunque traiga un token válido.
+
+**Dónde quedó escrito el token.** El token viaja en la dirección (`GET /ws?token=…`), así que puede quedar en el historial del navegador o en los registros de un proxy. Nuestro `Registro` escribe solo `r.URL.Path`: en `docs/taller13/logs_avisos.txt` la línea es `GET /ws -> 101 (…)`, sin el token. Igual pasamos el comando `sed` del taller sobre el archivo antes del commit.
+
+**Si vence con la conexión abierta.** El token dura una hora (`sesion.Duracion`) y se revisa solo al abrir. Si vence con la conexión abierta, la conexión sigue y el cliente sigue recibiendo sus avisos. Al cerrarse, la página no reconecta sola, y al volver a abrir, `Leer` rechaza el token vencido con 401: hay que iniciar sesión otra vez. Cerrar la conexión justo al vencer el token es una mejora que no implementamos.

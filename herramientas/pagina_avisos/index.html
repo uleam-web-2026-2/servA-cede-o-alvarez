@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Avisos de planes · déficit calórico</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 40rem; }
+    fieldset { border: 1px solid #ccc; border-radius: 6px; padding: .8rem; }
+    label { display: block; margin: .3rem 0; }
+    input { width: 16rem; }
+    #estado { margin: .8rem 0; font-weight: bold; }
+    #avisos { list-style: none; padding: 0; font-family: ui-monospace, monospace; }
+    #avisos li { padding: .3rem .5rem; border-bottom: 1px solid #eee; }
+  </style>
+</head>
+<body>
+  <h1>Avisos de mis planes</h1>
+  <fieldset>
+    <label>API <input id="api" value="http://localhost:8080"></label>
+    <label>Usuario <input id="usuario" placeholder="cliente_demo"></label>
+    <label>Clave <input id="clave" type="password"></label>
+    <button id="entrar">Entrar y conectar</button>
+  </fieldset>
+  <p id="estado">Sin conexión</p>
+  <ul id="avisos"></ul>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function mostrar(texto) {
+      const li = document.createElement("li");
+      li.textContent = new Date().toLocaleTimeString() + " · " + texto;
+      $("avisos").prepend(li);
+    }
+
+    $("entrar").onclick = async () => {
+      const api = $("api").value.replace(/\/$/, "");
+      const usuario = $("usuario").value.trim();
+      let resp;
+      try {
+        // Los nombres de campo son los de POST /login de nuestra API.
+        resp = await fetch(api + "/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario: usuario, clave: $("clave").value }),
+        });
+      } catch (e) {
+        $("estado").textContent = "No se pudo llamar a la API: ¿está arrancada, y su CORS permite " + location.origin + "?";
+        return;
+      }
+      if (!resp.ok) {
+        $("estado").textContent = "El login respondió " + resp.status + ".";
+        return;
+      }
+      const { token } = await resp.json();
+
+      // El navegador no deja poner Authorization en un WebSocket: el token va en la dirección.
+      const ws = new WebSocket(api.replace(/^http/, "ws") + "/ws?token=" + encodeURIComponent(token));
+      ws.onopen = () => { $("estado").textContent = "Conectado como " + usuario; };
+      ws.onmessage = (e) => {
+        const av = JSON.parse(e.data);
+        mostrar(av.tipo + " · plan " + av.id + (av.estado ? " → " + av.estado : ""));
+      };
+      ws.onclose = (e) => { $("estado").textContent = "Conexión cerrada, código " + e.code; };
+    };
+  </script>
+</body>
+</html>

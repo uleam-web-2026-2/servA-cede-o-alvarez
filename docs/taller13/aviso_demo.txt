@@ -1,0 +1,3 @@
+POST /planes (token de cliente_demo): {"ok":true,"datos":{"ID":7,"ClienteID":1,"Nombre":"Plan para ver el aviso","CaloriasDiarias":1600,"Estado":"solicitado","Dueno":"cliente_demo"}}
+PATCH /planes/7 -> en_revision: 200
+PATCH /planes/7 -> activo: 200
