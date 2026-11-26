@@ -18,23 +18,27 @@ import (
 
 // Avisos guarda, por cada persona conectada, los canales de sus conexiones
 // abiertas. La llave del mapa es el nombre de la cuenta (s.Nombre del token),
-// que es lo mismo que guarda planes.Dueno al crear el plan.
+// que es lo mismo que guarda planes.Dueno al crear el plan. El valor de cada
+// canal es el rol con el que esa conexión se abrió (s.Rol del token).
 type Avisos struct {
-	tokens *sesion.Tokens
-	origen string
+	tokens   *sesion.Tokens
+	origen   string
+	rolAdmin string
 
 	mu      sync.Mutex
-	canales map[string]map[chan planes.Aviso]struct{}
+	canales map[string]map[chan planes.Aviso]string
 }
 
 var _ planes.Avisador = (*Avisos)(nil)
 
-// NuevosAvisos recibe el origen permitido desde main.go: es el mismo que CORS.
-func NuevosAvisos(tokens *sesion.Tokens, origen string) *Avisos {
+// NuevosAvisos recibe desde main.go el origen permitido (el mismo que CORS)
+// y el rol que administra los planes, que recibe los avisos de plan nuevo.
+func NuevosAvisos(tokens *sesion.Tokens, origen, rolAdmin string) *Avisos {
 	return &Avisos{
-		tokens:  tokens,
-		origen:  origen,
-		canales: map[string]map[chan planes.Aviso]struct{}{},
+		tokens:   tokens,
+		origen:   origen,
+		rolAdmin: rolAdmin,
+		canales:  map[string]map[chan planes.Aviso]string{},
 	}
 }
 
@@ -51,14 +55,35 @@ func (a *Avisos) Enviar(quien string, av planes.Aviso) {
 	}
 }
 
-func (a *Avisos) suscribir(quien string) chan planes.Aviso {
+// AvisarAdministracion recorre todas las conexiones y entrega el aviso solo a
+// las que se abrieron con el rol que administra, menos las de excepto.
+func (a *Avisos) AvisarAdministracion(av planes.Aviso, excepto string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for quien, conexiones := range a.canales {
+		if quien == excepto {
+			continue
+		}
+		for c, rol := range conexiones {
+			if rol != a.rolAdmin {
+				continue
+			}
+			select {
+			case c <- av:
+			default: // conexión lenta: se pierde este aviso
+			}
+		}
+	}
+}
+
+func (a *Avisos) suscribir(quien, rol string) chan planes.Aviso {
 	c := make(chan planes.Aviso, 8)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.canales[quien] == nil {
-		a.canales[quien] = map[chan planes.Aviso]struct{}{}
+		a.canales[quien] = map[chan planes.Aviso]string{}
 	}
-	a.canales[quien][c] = struct{}{}
+	a.canales[quien][c] = rol
 	return c
 }
 
@@ -97,7 +122,8 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.CloseNow()
 
-	canal := a.suscribir(s.Nombre)
+	// El rol sale del mismo token que el nombre: se fija al abrir la conexión.
+	canal := a.suscribir(s.Nombre, s.Rol)
 	defer a.desuscribir(s.Nombre, canal)
 
 	// El cliente no manda nada: CloseRead descarta lo que llegue y cancela ctx

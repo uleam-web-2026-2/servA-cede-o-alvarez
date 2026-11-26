@@ -221,3 +221,13 @@ El usuario limitado evita que una inyección pueda borrar tablas, crear roles o 
 **Dónde quedó escrito el token.** El token viaja en la dirección (`GET /ws?token=…`), así que puede quedar en el historial del navegador o en los registros de un proxy. Nuestro `Registro` escribe solo `r.URL.Path`: en `docs/taller13/logs_avisos.txt` la línea es `GET /ws -> 101 (…)`, sin el token. Igual pasamos el comando `sed` del taller sobre el archivo antes del commit.
 
 **Si vence con la conexión abierta.** El token dura una hora (`sesion.Duracion`) y se revisa solo al abrir. Si vence con la conexión abierta, la conexión sigue y el cliente sigue recibiendo sus avisos. Al cerrarse, la página no reconecta sola, y al volver a abrir, `Leer` rechaza el token vencido con 401: hay que iniciar sesión otra vez. Cerrar la conexión justo al vencer el token es una mejora que no implementamos.
+
+## Semana 13 · reto: lo nuevo, al negocio
+
+### D4 · Cómo sabe a quién avisar
+
+**De dónde sale el rol de cada conexión.** Del token: `Conectar` lee `s.Rol` con `tokens.Leer` al abrir `/ws` y lo guarda como valor del canal en el mapa (`map[chan planes.Aviso]string`), junto al nombre que ya era la llave. Nunca se toma de la dirección ni de un mensaje del cliente.
+
+**Dónde se decide qué rol se entera: en `Avisos`, no en el servicio.** Cuando se crea un plan, `ServicioPlan.Crear` (`internal/planes/servicio.go`), después de guardarlo, llama `AvisarAdministracion(Aviso{Tipo: "plan_nuevo", ID, Estado}, plan.Dueno)`. El servicio solo sabe que un plan nuevo se avisa a quienes lo administran, menos a quien lo creó; no sabe de WebSocket ni qué rol es ese. El rol se le da a `Avisos` en `main.go` con `transporte.NuevosAvisos(tokens, origenFront, sesion.RolNutricionista)`, y `AvisarAdministracion` filtra en el servidor: solo escribe en las conexiones con ese rol y salta las de `excepto`. Así la regla del servicio y sus pruebas con el avisador falso no cambian si mañana otro rol administra los planes. Además, ningún cliente recibe un aviso que luego tenga que descartar.
+
+**Si a alguien le cambian el rol con la conexión abierta.** El rol queda fijo en el mapa desde que se abrió la conexión, y además viaja en el token, que sigue valiendo hasta una hora con el rol viejo. Si un `nutricionista_demo` pasara a ser cliente, seguiría recibiendo los avisos de planes nuevos hasta cerrar la conexión y volver a iniciar sesión. Hoy los roles solo se asignan en `Sembrar` (`internal/sesion/usuarios.go`) y no hay una ruta para cambiarlos. Si la agregamos, tendría que cerrar las conexiones de esa cuenta en `Avisos` y acortar la vida del token.

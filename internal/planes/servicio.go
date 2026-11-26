@@ -20,7 +20,15 @@ func (s *ServicioPlan) AvisarCon(a Avisador) {
 
 func (s *ServicioPlan) Crear(plan *Plan) error {
 	plan.Estado = "solicitado"
-	return s.repo.Crear(plan)
+	if err := s.repo.Crear(plan); err != nil {
+		return err
+	}
+	// Después de guardar: quienes administran se enteran del plan nuevo sin
+	// recargar. Quien lo creó (el dueño) no recibe su propio aviso.
+	if s.avisos != nil {
+		s.avisos.AvisarAdministracion(Aviso{Tipo: "plan_nuevo", ID: plan.ID, Estado: plan.Estado}, plan.Dueno)
+	}
+	return nil
 }
 
 func (s *ServicioPlan) ClienteExiste(clienteID uint) bool {

@@ -1,0 +1,12 @@
+=== RUN   TestRetoAvisaALosQueAdministran
+--- PASS: TestRetoAvisaALosQueAdministran (1.01s)
+=== RUN   TestRetoNoAvisaAQuienCreoElPlan
+--- PASS: TestRetoNoAvisaAQuienCreoElPlan (0.50s)
+=== RUN   TestRetoLosAvisosDelDuenoSiguenSiendoSoloSuyos
+--- PASS: TestRetoLosAvisosDelDuenoSiguenSiendoSoloSuyos (0.51s)
+PASS
+ok  	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/transporte	3.557s
+=== RUN   TestRetoCrearPlanAvisaALaAdministracion
+--- PASS: TestRetoCrearPlanAvisaALaAdministracion (0.00s)
+PASS
+ok  	github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes	0.937s

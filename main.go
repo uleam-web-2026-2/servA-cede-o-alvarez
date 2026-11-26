@@ -102,8 +102,9 @@ func main() {
 	}
 	repoPlanes := almacen.NuevoPlanesSqlc(repoGorm, conexion)
 	servicioPlanes := planes.NuevoServicio(repoPlanes)
-	// Los avisos: el servicio le avisa al dueño cuando cambia su plan.
-	avisos := transporte.NuevosAvisos(tokens, origenFront)
+	// Los avisos: el servicio le avisa al dueño cuando cambia su plan, y al rol
+	// que administra (nutricionista) cuando llega un plan nuevo.
+	avisos := transporte.NuevosAvisos(tokens, origenFront, sesion.RolNutricionista)
 	servicioPlanes.AvisarCon(avisos)
 	planes.NuevoManejador(servicioPlanes).Rutas(r, tokens)
 	r.Get("/ws", avisos.Conectar) // fuera del guardia: el token va en la dirección

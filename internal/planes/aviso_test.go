@@ -12,7 +12,8 @@ import (
 
 // avisadorFalso anota a quién se avisó, sin WebSocket.
 type avisadorFalso struct {
-	enviados []avisoAnotado
+	enviados       []avisoAnotado
+	administracion []avisoAnotado // quien = excepto
 }
 
 type avisoAnotado struct {
@@ -22,6 +23,10 @@ type avisoAnotado struct {
 
 func (a *avisadorFalso) Enviar(quien string, av Aviso) {
 	a.enviados = append(a.enviados, avisoAnotado{quien: quien, aviso: av})
+}
+
+func (a *avisadorFalso) AvisarAdministracion(av Aviso, excepto string) {
+	a.administracion = append(a.administracion, avisoAnotado{quien: excepto, aviso: av})
 }
 
 func TestCambiarEstadoAvisaAlDueno(t *testing.T) {
@@ -103,5 +108,28 @@ func TestCrearPlanTomaElDuenoDelToken(t *testing.T) {
 	}
 	if plan.Dueno != "cliente_demo" {
 		t.Fatalf("el plan quedó a nombre de %q; se esperaba cliente_demo (el del token)", plan.Dueno)
+	}
+}
+
+func TestRetoCrearPlanAvisaALaAdministracion(t *testing.T) {
+	repo := nuevoRepoFalso()
+	avisos := &avisadorFalso{}
+	servicio := NuevoServicio(repo)
+	servicio.AvisarCon(avisos)
+
+	plan := Plan{ClienteID: 1, Nombre: "Plan nuevo", CaloriasDiarias: 1600, Dueno: "cliente_demo"}
+	if err := servicio.Crear(&plan); err != nil {
+		t.Fatal(err)
+	}
+	if len(avisos.administracion) != 1 || len(avisos.enviados) != 0 {
+		t.Fatalf("se esperaba 1 aviso a la administración y ninguno personal; hubo %d y %d",
+			len(avisos.administracion), len(avisos.enviados))
+	}
+	got := avisos.administracion[0]
+	if got.aviso.Tipo != "plan_nuevo" || got.aviso.ID != plan.ID {
+		t.Fatalf("aviso inesperado: %+v", got.aviso)
+	}
+	if got.quien != "cliente_demo" {
+		t.Fatalf("quien creó el plan debe quedar excluido; excepto=%q", got.quien)
 	}
 }
