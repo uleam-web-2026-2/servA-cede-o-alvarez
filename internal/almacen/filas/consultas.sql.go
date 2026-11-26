@@ -15,6 +15,7 @@ SELECT p.id,
        p.nombre,
        p.calorias_diarias,
        p.estado,
+       p.dueno,
        c.id AS cliente_id_ref,
        c.nombre AS cliente_nombre,
        c.correo AS cliente_correo,
@@ -30,6 +31,7 @@ type BuscarPlanRow struct {
 	Nombre                  string
 	CaloriasDiarias         int64
 	Estado                  string
+	Dueno                   string
 	ClienteIDRef            int64
 	ClienteNombre           string
 	ClienteCorreo           string
@@ -45,6 +47,7 @@ func (q *Queries) BuscarPlan(ctx context.Context, id int64) (BuscarPlanRow, erro
 		&i.Nombre,
 		&i.CaloriasDiarias,
 		&i.Estado,
+		&i.Dueno,
 		&i.ClienteIDRef,
 		&i.ClienteNombre,
 		&i.ClienteCorreo,

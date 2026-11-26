@@ -1,0 +1,7 @@
+API: http://localhost:8080 · plan usado en 4 a 6: 5 · 2026-11-26 11:03:35
+1 sin token             401
+2 login                 200
+3 con token             200
+4 rol sin permiso       403
+5 cambio permitido      200
+6 transicion prohibida  422

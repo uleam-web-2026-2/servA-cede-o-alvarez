@@ -33,7 +33,7 @@ func (a *PlanesSqlc) Buscar(id uint) (planes.Plan, error) {
 	return planes.Plan{
 		ID: uint(fila.ID), ClienteID: uint(fila.ClienteID),
 		Nombre: fila.Nombre, CaloriasDiarias: int(fila.CaloriasDiarias),
-		Estado: fila.Estado,
+		Estado: fila.Estado, Dueno: fila.Dueno,
 		Cliente: &planes.Cliente{
 			ID: uint(fila.ClienteIDRef), Nombre: fila.ClienteNombre,
 			Correo: fila.ClienteCorreo, ObjetivoCalorico: int(fila.ClienteObjetivoCalorico),

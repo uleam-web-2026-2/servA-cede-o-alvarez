@@ -1,0 +1,5 @@
+Sesion iniciada como: cliente_demo
+POST /planes con el cuerpo: {"ClienteID":1,"Nombre":"Plan del punto 1","CaloriasDiarias":1600,"Dueno":"cliente_dos_demo"}
+Respuesta: {"ok":true,"datos":{"ID":6,"ClienteID":1,"Nombre":"Plan del punto 1","CaloriasDiarias":1600,"Estado":"solicitado","Dueno":"cliente_demo"}}
+GET /planes/6:
+{"ok":true,"datos":{"ID":6,"ClienteID":1,"Cliente":{"ID":1,"Nombre":"Ana Cedeno","Correo":"ana@example.com","ObjetivoCalorico":1600},"Nombre":"Plan del punto 1","CaloriasDiarias":1600,"Estado":"solicitado","Dueno":"cliente_demo"}}

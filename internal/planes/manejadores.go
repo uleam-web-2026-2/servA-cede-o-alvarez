@@ -86,6 +86,13 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 	}
 
 	plan := entrada.aEntidad()
+	// El dueño del plan es quien inició sesión: sale del token, no del cuerpo.
+	// CrearPlanPeticion no tiene campo Dueno, así que el cliente no puede
+	// escribir otro nombre. Con esto el plan sabe de quién es y a quién
+	// avisarle cuando el nutricionista cambie su estado.
+	if s, ok := sesion.De(r); ok {
+		plan.Dueno = s.Nombre
+	}
 	nombre, ok := validarCamposPlan(plan.Nombre, plan.CaloriasDiarias)
 	if !ok {
 		respuesta.Error(

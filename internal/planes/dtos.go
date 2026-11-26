@@ -36,6 +36,7 @@ type PlanRespuesta struct {
 	Nombre          string                   `json:"Nombre"`
 	CaloriasDiarias int                      `json:"CaloriasDiarias"`
 	Estado          string                   `json:"Estado"`
+	Dueno           string                   `json:"Dueno"`
 }
 
 type ClienteRespuesta struct {
@@ -49,7 +50,7 @@ type ClienteRespuesta struct {
 func nuevaPlanRespuesta(p Plan) PlanRespuesta {
 	respuesta := PlanRespuesta{
 		ID: p.ID, ClienteID: p.ClienteID, Nombre: p.Nombre,
-		CaloriasDiarias: p.CaloriasDiarias, Estado: p.Estado,
+		CaloriasDiarias: p.CaloriasDiarias, Estado: p.Estado, Dueno: p.Dueno,
 	}
 	if p.Cliente != nil {
 		respuesta.Cliente = &ClienteResumenRespuesta{

@@ -4,11 +4,18 @@ import "fmt"
 
 // ServicioPlan contiene las reglas de la entidad Plan y no conoce HTTP.
 type ServicioPlan struct {
-	repo Repositorio
+	repo   Repositorio
+	avisos Avisador
 }
 
 func NuevoServicio(repo Repositorio) *ServicioPlan {
 	return &ServicioPlan{repo: repo}
+}
+
+// AvisarCon conecta el servicio con quien entrega los avisos. Sin llamarla,
+// el servicio funciona igual que antes y no avisa a nadie.
+func (s *ServicioPlan) AvisarCon(a Avisador) {
+	s.avisos = a
 }
 
 func (s *ServicioPlan) Crear(plan *Plan) error {
@@ -66,6 +73,11 @@ func (s *ServicioPlan) CambiarEstado(id uint, nuevoEstado string) (Plan, error) 
 	plan.Estado = nuevoEstado
 	if err := s.repo.Guardar(&plan); err != nil {
 		return Plan{}, err
+	}
+	// Después de guardar: no se avisa de un estado que no quedó en la base.
+	// Se le avisa solo al dueño del plan, y a nadie más.
+	if s.avisos != nil && plan.Dueno != "" {
+		s.avisos.Enviar(plan.Dueno, Aviso{Tipo: "estado_cambiado", ID: plan.ID, Estado: plan.Estado})
 	}
 	return plan, nil
 }

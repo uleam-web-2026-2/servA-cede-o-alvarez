@@ -17,4 +17,5 @@ type Plane struct {
 	Nombre          string
 	CaloriasDiarias int64
 	Estado          string
+	Dueno           string
 }

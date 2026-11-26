@@ -15,6 +15,10 @@ type Plan struct {
 	Nombre          string
 	CaloriasDiarias int
 	Estado          string
+	// Dueno es el nombre de la cuenta que creó el plan. Sale del token en
+	// POST /planes, nunca del cuerpo, y es la llave con la que Avisos busca
+	// a quién mandarle el aviso cuando el plan cambia de estado.
+	Dueno string `gorm:"not null;default:''"`
 }
 
 var estadosValidos = map[string]bool{

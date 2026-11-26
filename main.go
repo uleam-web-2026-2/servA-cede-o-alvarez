@@ -48,7 +48,7 @@ func main() {
 	}
 
 	planes.Sembrar(db)
-	if err := sesion.Sembrar(db, cfg.ClaveClienteDemo, cfg.ClaveNutricionistaDemo); err != nil {
+	if err := sesion.Sembrar(db, cfg.ClaveClienteDemo, cfg.ClaveClienteDosDemo, cfg.ClaveNutricionistaDemo); err != nil {
 		log.Fatal("no se pudieron sembrar los usuarios: ", err)
 	}
 

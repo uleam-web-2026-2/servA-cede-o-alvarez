@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS planes (
     cliente_id bigint NOT NULL REFERENCES clientes(id),
     nombre text NOT NULL,
     calorias_diarias bigint NOT NULL,
-    estado text NOT NULL
+    estado text NOT NULL,
+    dueno text NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS cuentas (

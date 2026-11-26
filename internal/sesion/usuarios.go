@@ -22,9 +22,11 @@ type Usuario struct {
 
 func (Usuario) TableName() string { return "cuentas" }
 
-func Sembrar(db *gorm.DB, claveCliente, claveNutricionista string) error {
+func Sembrar(db *gorm.DB, claveCliente, claveClienteDos, claveNutricionista string) error {
 	ejemplos := []struct{ nombre, rol, clave string }{
 		{"cliente_demo", RolCliente, claveCliente},
+		// Otra cuenta del mismo rol: no debe recibir los avisos de cliente_demo.
+		{"cliente_dos_demo", RolCliente, claveClienteDos},
 		{"nutricionista_demo", RolNutricionista, claveNutricionista},
 	}
 	for _, e := range ejemplos {

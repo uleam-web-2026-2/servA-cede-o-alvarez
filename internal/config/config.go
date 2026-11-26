@@ -14,6 +14,7 @@ type Config struct {
 	Puerto                 string
 	ClaveFirma             string
 	ClaveClienteDemo       string
+	ClaveClienteDosDemo    string
 	ClaveNutricionistaDemo string
 	AutoMigrate            bool
 	TiempoEspera           time.Duration
@@ -40,6 +41,10 @@ func Cargar() (Config, error) {
 	c.ClaveClienteDemo = os.Getenv("CLIENTE_DEMO_CLAVE")
 	if c.ClaveClienteDemo == "" {
 		return c, fmt.Errorf("falta CLIENTE_DEMO_CLAVE para sembrar la cuenta de demostración")
+	}
+	c.ClaveClienteDosDemo = os.Getenv("CLIENTE_DOS_DEMO_CLAVE")
+	if c.ClaveClienteDosDemo == "" {
+		return c, fmt.Errorf("falta CLIENTE_DOS_DEMO_CLAVE para sembrar la segunda cuenta de cliente")
 	}
 	c.ClaveNutricionistaDemo = os.Getenv("NUTRICIONISTA_DEMO_CLAVE")
 	if c.ClaveNutricionistaDemo == "" {
