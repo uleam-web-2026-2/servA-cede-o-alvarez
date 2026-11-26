@@ -1,7 +1,10 @@
 package middleware
 
 import (
+	"bufio"
+	"errors"
 	"log"
+	"net"
 	"net/http"
 	"time"
 
@@ -30,6 +33,22 @@ func (g *grabador) Write(datos []byte) (int, error) {
 	}
 
 	return g.ResponseWriter.Write(datos)
+}
+
+// Hijack deja que el WebSocket tome la conexión: sin esto, websocket.Accept
+// no puede pasar de HTTP a WebSocket a través de Registro. El 101 ya quedó
+// anotado en WriteHeader, así que el registro lo muestra al cerrar.
+func (g *grabador) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	h, ok := g.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, errors.New("el ResponseWriter no permite Hijack")
+	}
+	return h.Hijack()
+}
+
+// Unwrap permite a http.ResponseController llegar al ResponseWriter original.
+func (g *grabador) Unwrap() http.ResponseWriter {
+	return g.ResponseWriter
 }
 
 func Registro(next http.Handler) http.Handler {

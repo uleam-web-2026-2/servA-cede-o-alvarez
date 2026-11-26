@@ -19,7 +19,12 @@ import (
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/transporte"
 )
+
+// origenFront es el único front que puede leer las respuestas (CORS) y
+// abrir el WebSocket. Se escribe una vez, igual que en la barra del navegador.
+const origenFront = "http://localhost:5173"
 
 func main() {
 	reset := flag.Bool("reset", false, "borra las tablas y arranca con la base vacia")
@@ -57,7 +62,7 @@ func main() {
 	// CORS debe ejecutarse antes del guardia para responder las peticiones
 	// OPTIONS del navegador sin exigir un token.
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowedOrigins: []string{origenFront},
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
 		AllowedHeaders: []string{"Authorization", "Content-Type"},
 		MaxAge:         300,
@@ -97,7 +102,11 @@ func main() {
 	}
 	repoPlanes := almacen.NuevoPlanesSqlc(repoGorm, conexion)
 	servicioPlanes := planes.NuevoServicio(repoPlanes)
+	// Los avisos: el servicio le avisa al dueño cuando cambia su plan.
+	avisos := transporte.NuevosAvisos(tokens, origenFront)
+	servicioPlanes.AvisarCon(avisos)
 	planes.NuevoManejador(servicioPlanes).Rutas(r, tokens)
+	r.Get("/ws", avisos.Conectar) // fuera del guardia: el token va en la dirección
 
 	r.Get("/explotar", func(w http.ResponseWriter, r *http.Request) {
 		panic("ruta de prueba para recuperacion")
