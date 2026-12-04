@@ -60,6 +60,8 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   cliente_no_existe: 'No encontramos la ficha de cliente para este plan.',
   sin_perfil: 'Tu cuenta todavía no tiene un perfil de cliente. Pídele a tu nutricionista que lo cree.',
   no_encontrado: 'No encontramos ese registro. Puede que se haya eliminado.',
+  alimento_repetido: 'Ese alimento ya está en esta comida. Edita su cantidad en lugar de agregarlo otra vez.',
+  usuario_id_invalido: 'El cliente elegido no es válido. Elige otro de la lista.',
   id_invalido: 'El enlace no es válido: el número del registro no existe.',
   json_invalido: MENSAJES_POR_ESTADO[400],
   sin_sesion: MENSAJES_POR_ESTADO[401],

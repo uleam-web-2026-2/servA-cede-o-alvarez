@@ -583,3 +583,166 @@
 .pagina-centrada__icono {
   color: var(--advertencia);
 }
+
+/* Formularios en línea (comidas, alimentos, objetivos, plan para un cliente) */
+.formulario--compacto {
+  gap: var(--e4);
+}
+
+.formulario__fila {
+  display: grid;
+  gap: var(--e4);
+}
+
+@media (min-width: 768px) {
+  .formulario__fila {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+}
+
+.subtitulo {
+  font-size: var(--texto-base);
+  font-weight: 650;
+}
+
+.bloque-formulario,
+.gestion-comidas__nueva {
+  display: grid;
+  gap: var(--e3);
+  padding: var(--e4);
+  margin-bottom: var(--e4);
+  border: 1px solid var(--primario-claro);
+  border-radius: var(--radio);
+  background: #f0fdfa;
+}
+
+.acciones-fila {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+}
+
+/* Editor del menú del nutricionista */
+.gestion-comidas {
+  display: grid;
+  gap: var(--e5);
+  margin-top: var(--e4);
+}
+
+.gestion-comidas__boton {
+  justify-self: start;
+}
+
+.comida-editable {
+  display: grid;
+  gap: var(--e3);
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--primario);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+.comida-editable__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2) var(--e4);
+}
+
+.comida-editable__datos {
+  display: grid;
+  gap: 2px;
+}
+
+.girado {
+  transform: rotate(180deg);
+}
+
+.alimentos-comida {
+  display: grid;
+  gap: var(--e4);
+  padding-top: var(--e3);
+  border-top: 1px solid var(--borde);
+}
+
+.alimentos-comida__agregar {
+  display: grid;
+  gap: var(--e3);
+}
+
+.lista-alimentos li.detalle-editable {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.detalle-editable__nombre {
+  flex: 1 1 12rem;
+}
+
+.lista-alimentos li.detalle-editable--editando {
+  display: block;
+  padding: var(--e3) 0;
+}
+
+.detalle-editable__error {
+  flex-basis: 100%;
+}
+
+/* Objetivos del cliente */
+.lista-simple li.objetivo--editando {
+  display: block;
+}
+
+/* Perfil de la cuenta */
+.datos-perfil {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--e4);
+  margin: 0;
+}
+
+.datos-perfil dt {
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.datos-perfil dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.estado-servicio {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  margin-top: var(--e4);
+  color: var(--texto-suave);
+  font-size: var(--texto-xs);
+}
+
+.estado-servicio__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--exito);
+}
+
+.estado-servicio--falla .estado-servicio__punto {
+  background: var(--advertencia);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .girado {
+    transition: transform 0.15s ease;
+  }
+}

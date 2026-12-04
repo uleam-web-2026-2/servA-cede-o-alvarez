@@ -1,13 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { claves } from '../../api/claves';
 import { listarPlanes } from '../../api/planes';
 import { ESTADOS_PLAN, type EstadoPlan as Estado, type Plan } from '../../api/tipos';
+import { FormularioPlanParaCliente } from '../../componentes/planes/FormularioPlanParaCliente';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
+import { Boton } from '../../componentes/ui/Boton';
 import { EstadoPlan } from '../../componentes/ui/EstadoPlan';
 import { EstadoVacio } from '../../componentes/ui/EstadoVacio';
 import { Select } from '../../componentes/ui/Select';
 import { TablaResponsiva, type Columna } from '../../componentes/ui/TablaResponsiva';
+import { Tarjeta } from '../../componentes/ui/Tarjeta';
 import { ETIQUETA_ESTADO, formatearFecha, formatearNumero, ordenarPorFechaDesc } from '../../utilidades/formato';
 import { CabeceraPagina } from '../Cabecera';
 
@@ -36,10 +41,26 @@ export function GestionPlanes() {
   const filtro = parametros.get('estado');
   const estado = esEstado(filtro) ? filtro : undefined;
   const planes = useQuery({ queryKey: claves.planes(estado), queryFn: () => listarPlanes(estado) });
+  const [registrando, setRegistrando] = useState(false);
 
   return (
     <div className="pagina">
-      <CabeceraPagina titulo="Planes" descripcion="Revisa las solicitudes, edita los planes y avanza su estado." />
+      <CabeceraPagina
+        titulo="Planes"
+        descripcion="Revisa las solicitudes, registra planes para tus clientes y avanza su estado."
+        acciones={
+          !registrando && (
+            <Boton icono={<Plus aria-hidden="true" size={18} />} onClick={() => setRegistrando(true)}>
+              Registrar plan para un cliente
+            </Boton>
+          )
+        }
+      />
+      {registrando && (
+        <Tarjeta titulo="Registrar plan para un cliente" className="pagina--estrecha">
+          <FormularioPlanParaCliente alCancelar={() => setRegistrando(false)} />
+        </Tarjeta>
+      )}
       <div className="filtros">
         <Select
           etiqueta="Mostrar"

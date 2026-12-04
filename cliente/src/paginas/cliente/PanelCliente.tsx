@@ -6,6 +6,8 @@ import { listarPlanesAlimenticios } from '../../api/planes';
 import { listarActividades, listarObjetivos, listarPesos } from '../../api/seguimiento';
 import { useSesionActiva } from '../../autenticacion/sesion-contexto';
 import { RecorridoEstado } from '../../componentes/planes/RecorridoEstado';
+import { TarjetaPerfil } from '../../componentes/cuenta/TarjetaPerfil';
+import { useMiPerfil } from '../../componentes/cuenta/useMiPerfil';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
 import { EstadoPlan } from '../../componentes/ui/EstadoPlan';
 import { EstadoVacio } from '../../componentes/ui/EstadoVacio';
@@ -25,6 +27,7 @@ import { CabeceraPagina } from '../Cabecera';
 
 export function PanelCliente() {
   const sesion = useSesionActiva();
+  const perfil = useMiPerfil();
   const { recientes } = useAvisos();
   const planes = useQuery({ queryKey: claves.planesAlimenticios, queryFn: listarPlanesAlimenticios });
   const objetivos = useQuery({ queryKey: claves.objetivos(), queryFn: () => listarObjetivos() });
@@ -33,7 +36,7 @@ export function PanelCliente() {
 
   return (
     <div className="pagina">
-      <CabeceraPagina titulo={`Hola, ${sesion.nombre}`} descripcion="Así va tu plan y tu seguimiento." />
+      <CabeceraPagina titulo={`Hola, ${perfil.data?.nombre ?? sesion.nombre}`} descripcion="Así va tu plan y tu seguimiento." />
 
       <Tarjeta titulo="Tu plan más reciente" className="panel__plan">
         <BloqueConsulta
@@ -202,6 +205,7 @@ export function PanelCliente() {
           )}
         </Tarjeta>
       </div>
+      <TarjetaPerfil rol="cliente" />
     </div>
   );
 }

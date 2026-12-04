@@ -38,11 +38,14 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const recibir = useCallback(
     (aviso: Aviso) => {
       setRecientes((anteriores) => [{ ...aviso, recibido: new Date() }, ...anteriores].slice(0, 10));
+      // plan_nuevo: la lista del nutricionista; estado_cambiado: los planes del
+      // cliente, el detalle del plan y su menú. Ambos refrescan las listas.
       void queryClient.invalidateQueries({ queryKey: claves.todosLosPlanes });
       void queryClient.invalidateQueries({ queryKey: claves.planesAlimenticios });
       void queryClient.invalidateQueries({ queryKey: claves.plan(aviso.id) });
 
       if (aviso.tipo === 'estado_cambiado') {
+        void queryClient.invalidateQueries({ queryKey: claves.comidas(aviso.id) });
         mostrar({
           tipo: 'info',
           titulo: aviso.estado

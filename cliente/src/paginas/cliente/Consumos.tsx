@@ -5,6 +5,7 @@ import { claves } from '../../api/claves';
 import { mensajeDeError } from '../../api/cliente-http';
 import { crearConsumo, listarAlimentos, listarConsumos } from '../../api/seguimiento';
 import type { Consumo } from '../../api/tipos';
+import { nombreAlimento } from '../../componentes/seguimiento/useCatalogoAlimentos';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
 import { Boton } from '../../componentes/ui/Boton';
 import { Campo } from '../../componentes/ui/Campo';
@@ -41,7 +42,7 @@ export function Consumos() {
 
   const nombres = new Map((alimentos.data ?? []).map((alimento) => [alimento.id, alimento.nombre]));
   const columnas: Columna<Consumo>[] = [
-    { clave: 'alimento', titulo: 'Alimento', celda: (c) => nombres.get(c.alimento_id) ?? 'Alimento sin nombre' },
+    { clave: 'alimento', titulo: 'Alimento', celda: (c) => nombreAlimento(nombres, c.alimento_id) },
     { clave: 'cantidad', titulo: 'Cantidad', numerica: true, celda: (c) => `${formatearNumero(c.cantidad_g)} g` },
     { clave: 'fecha', titulo: 'Cuándo', celda: (c) => formatearFechaHora(c.registrado) },
   ];

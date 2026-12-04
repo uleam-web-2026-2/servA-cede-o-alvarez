@@ -5,7 +5,10 @@ import type {
   DetalleComida,
   EstadoPlan,
   FichaCliente,
+  NuevaComida,
+  NuevoDetalleComida,
   NuevoPlan,
+  NuevoPlanParaCliente,
   Plan,
   PlanAlimenticio,
 } from './tipos';
@@ -19,7 +22,8 @@ export function verPlan(id: number): Promise<Plan> {
   return pedir<Plan>(`/planes/${id}`);
 }
 
-export function crearPlan(plan: NuevoPlan): Promise<Plan> {
+/** El cliente envía NuevoPlan; el nutricionista, NuevoPlanParaCliente con el perfil del cliente. */
+export function crearPlan(plan: NuevoPlan | NuevoPlanParaCliente): Promise<Plan> {
   return pedir<Plan>('/planes', { metodo: 'POST', cuerpo: plan });
 }
 
@@ -51,4 +55,28 @@ export function listarComidas(planId: number): Promise<Comida[]> {
 
 export function listarDetallesComida(comidaId: number): Promise<DetalleComida[]> {
   return pedir<DetalleComida[]>(`/comidas/${comidaId}/detalles`);
+}
+
+export function crearComida(planId: number, comida: NuevaComida): Promise<Comida> {
+  return pedir<Comida>(`/planes-alimenticios/${planId}/comidas`, { metodo: 'POST', cuerpo: comida });
+}
+
+export function actualizarComida(id: number, comida: NuevaComida): Promise<Comida> {
+  return pedir<Comida>(`/comidas/${id}`, { metodo: 'PUT', cuerpo: comida });
+}
+
+export function borrarComida(id: number): Promise<{ mensaje: string }> {
+  return pedir<{ mensaje: string }>(`/comidas/${id}`, { metodo: 'DELETE' });
+}
+
+export function crearDetalleComida(comidaId: number, detalle: NuevoDetalleComida): Promise<DetalleComida> {
+  return pedir<DetalleComida>(`/comidas/${comidaId}/detalles`, { metodo: 'POST', cuerpo: detalle });
+}
+
+export function actualizarDetalleComida(id: number, detalle: NuevoDetalleComida): Promise<DetalleComida> {
+  return pedir<DetalleComida>(`/detalles-comida/${id}`, { metodo: 'PUT', cuerpo: detalle });
+}
+
+export function borrarDetalleComida(id: number): Promise<{ mensaje: string }> {
+  return pedir<{ mensaje: string }>(`/detalles-comida/${id}`, { metodo: 'DELETE' });
 }

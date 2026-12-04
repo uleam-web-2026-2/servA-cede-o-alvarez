@@ -79,6 +79,8 @@ func responderError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrProhibido):
 		respuesta.Error(w, http.StatusForbidden, "prohibido", err.Error())
+	case errors.Is(err, ErrAlimentoRepetido):
+		respuesta.Error(w, http.StatusUnprocessableEntity, "alimento_repetido", "ese alimento ya está en esta comida; edita su cantidad")
 	case errors.Is(err, ErrNoExiste):
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", err.Error())
 	case errors.Is(err, ErrDatosInvalidos):

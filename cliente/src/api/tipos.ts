@@ -37,6 +37,14 @@ export interface NuevoPlan extends CambiosPlan {
   ClienteID?: number;
 }
 
+/**
+ * El nutricionista registra un plan para otra persona: indica el perfil del
+ * cliente (UsuarioClienteID). Nunca se envía la cuenta autenticada como dueño.
+ */
+export interface NuevoPlanParaCliente extends CambiosPlan {
+  UsuarioClienteID: number;
+}
+
 /** Ficha histórica de GET /clientes (solo nutricionista). */
 export interface FichaCliente {
   ID: number;
@@ -57,17 +65,33 @@ export interface PlanAlimenticio {
   creado: string;
 }
 
+export const MOMENTOS_COMIDA = ['desayuno', 'media_manana', 'almuerzo', 'media_tarde', 'cena'] as const;
+export type MomentoComida = (typeof MOMENTOS_COMIDA)[number];
+
 export interface Comida {
   id: number;
   plan_id: number;
   dia_plan: number;
-  momento: 'desayuno' | 'media_manana' | 'almuerzo' | 'media_tarde' | 'cena';
+  momento: MomentoComida;
+  nombre: string;
+}
+
+/** Cuerpo de POST /planes-alimenticios/{id}/comidas y PUT /comidas/{id}. */
+export interface NuevaComida {
+  dia_plan: number;
+  momento: MomentoComida;
   nombre: string;
 }
 
 export interface DetalleComida {
   id: number;
   comida_id: number;
+  alimento_id: number;
+  cantidad_g: number;
+}
+
+/** Cuerpo de POST /comidas/{id}/detalles y PUT /detalles-comida/{id}. */
+export interface NuevoDetalleComida {
   alimento_id: number;
   cantidad_g: number;
 }
@@ -86,6 +110,20 @@ export interface Objetivo {
   calorias_diarias_meta: number;
   fecha_inicio: string;
   fecha_objetivo?: string;
+}
+
+/** Cuerpo de POST /objetivos y PUT /objetivos/{id}. Las fechas van en RFC 3339. */
+export interface NuevoObjetivo {
+  usuario_id: number;
+  peso_meta_kg: number;
+  calorias_diarias_meta: number;
+  fecha_inicio: string;
+  fecha_objetivo?: string;
+}
+
+/** Respuesta de GET /salud. */
+export interface EstadoSalud {
+  estado: string;
 }
 
 export interface Alimento {

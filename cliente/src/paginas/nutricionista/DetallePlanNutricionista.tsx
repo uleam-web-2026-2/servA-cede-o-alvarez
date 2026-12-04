@@ -8,7 +8,7 @@ import { claves } from '../../api/claves';
 import { mensajeDeError } from '../../api/cliente-http';
 import { actualizarPlan, borrarPlan, cambiarEstadoPlan, verPlan } from '../../api/planes';
 import type { EstadoPlan as Estado, Plan } from '../../api/tipos';
-import { ComidasDelPlan } from '../../componentes/planes/ComidasDelPlan';
+import { GestionComidasDelPlan } from '../../componentes/planes/GestionComidasDelPlan';
 import { RecorridoEstado } from '../../componentes/planes/RecorridoEstado';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
 import { Boton } from '../../componentes/ui/Boton';
@@ -150,8 +150,9 @@ export function DetallePlanNutricionista() {
                 <EditarPlan key={`${datos.ID}-${datos.Nombre}-${datos.CaloriasDiarias}`} plan={datos} />
               </Tarjeta>
             </div>
-            <Tarjeta titulo="Comidas del plan">
-              <ComidasDelPlan planId={datos.ID} />
+            <Tarjeta titulo="Menú del plan">
+              <p className="texto-suave">Arma las comidas de cada día y los alimentos con su cantidad. El cliente las verá en su plan.</p>
+              <GestionComidasDelPlan planId={datos.ID} />
             </Tarjeta>
             <Tarjeta titulo="Eliminar el plan">
               <p className="texto-suave">Se borra el plan y deja de estar en el historial del cliente. No se puede deshacer.</p>

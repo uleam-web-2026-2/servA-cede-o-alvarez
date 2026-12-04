@@ -49,18 +49,18 @@ Las pruebas usan Vitest y Testing Library, con `fetch` y `WebSocket` simulados: 
 | Rol | Ruta | Pantalla | API que usa |
 | --- | --- | --- | --- |
 | Público | `/login` | Iniciar sesión | `POST /login` |
-| Cliente | `/app` | Panel: plan reciente, objetivo, último peso, actividad, avisos | `GET /planes-alimenticios`, `/objetivos`, `/registros-peso`, `/actividades-fisicas`, `/ws` |
+| Cliente | `/app` | Panel: plan reciente, objetivo, último peso, actividad, avisos y «Tu cuenta» | `GET /planes-alimenticios`, `/objetivos`, `/registros-peso`, `/actividades-fisicas`, `/mi-perfil`, `/salud`, `/ws` |
 | Cliente | `/app/planes` | Mis planes | `GET /planes-alimenticios` |
 | Cliente | `/app/planes/:id` | Detalle del plan con sus comidas | `GET /planes-alimenticios`, `/planes-alimenticios/{id}/comidas`, `/comidas/{id}/detalles`, `/alimentos` |
 | Cliente | `/app/solicitar` | Solicitar plan | `POST /planes` |
 | Cliente | `/app/consumos` | Consumos | `GET`/`POST /consumos`, `GET /alimentos` |
 | Cliente | `/app/actividades` | Actividad física | `GET`/`POST /actividades-fisicas` |
 | Cliente | `/app/peso` | Peso con gráfica | `GET`/`POST /registros-peso` |
-| Nutricionista | `/admin` | Panel: planes por estado, solicitudes, avisos de planes nuevos | `GET /planes`, `/ws` |
-| Nutricionista | `/admin/planes` | Gestión de planes con filtro por estado | `GET /planes?estado=` |
-| Nutricionista | `/admin/planes/:id` | Detalle: editar, avanzar estado, eliminar, comidas | `GET`/`PUT`/`PATCH`/`DELETE /planes/{id}`, `/planes-alimenticios/{id}/comidas` |
+| Nutricionista | `/admin` | Panel: planes por estado, solicitudes, avisos de planes nuevos y «Tu cuenta» | `GET /planes`, `/mi-perfil`, `/salud`, `/ws` |
+| Nutricionista | `/admin/planes` | Gestión de planes con filtro por estado y registro de un plan para un cliente | `GET /planes?estado=`, `GET /usuarios`, `POST /planes` con `UsuarioClienteID` |
+| Nutricionista | `/admin/planes/:id` | Detalle: editar, avanzar estado, eliminar y armar el menú (comidas y sus alimentos) | `GET`/`PUT`/`PATCH`/`DELETE /planes/{id}`, `GET`/`POST /planes-alimenticios/{id}/comidas`, `PUT`/`DELETE /comidas/{id}`, `GET`/`POST /comidas/{id}/detalles`, `PUT`/`DELETE /detalles-comida/{id}`, `GET /alimentos` |
 | Nutricionista | `/admin/usuarios` | Usuarios con perfil y fichas nutricionales | `GET /usuarios`, `GET /clientes` |
-| Nutricionista | `/admin/seguimiento` | Seguimiento de un cliente elegido | `GET /usuarios`, `/objetivos`, `/consumos`, `/actividades-fisicas`, `/registros-peso`, `/alimentos` |
+| Nutricionista | `/admin/seguimiento` | Seguimiento de un cliente elegido, con creación y edición de objetivos | `GET /usuarios`, `GET /objetivos?usuario_id=`, `POST /objetivos`, `PUT /objetivos/{id}`, `/consumos?usuario_id=`, `/actividades-fisicas?usuario_id=`, `/registros-peso?usuario_id=`, `/alimentos` |
 
 Cualquier otra ruta muestra la página 404. Un rol que abre una pantalla del otro ve un aviso de permiso insuficiente; la autorización real la decide siempre la API (403).
 
@@ -73,7 +73,7 @@ Cualquier otra ruta muestra la página 404. Un rol que abre una pantalla del otr
 
 ## Avisos en tiempo real
 
-`ProveedorAvisos` abre una sola conexión a `/ws?token=…` por sesión, la cierra al cerrar sesión, reintenta con espera progresiva (1, 2, 4, 8 y 16 s, cinco intentos) y no reintenta con el token vencido. Cada aviso (`estado_cambiado` para el cliente, `plan_nuevo` para el nutricionista) se muestra como notificación accesible e invalida las consultas de planes, así la pantalla se actualiza sin recargar. `useAvisos()` expone el estado de la conexión y los avisos recibidos.
+`ProveedorAvisos` abre una sola conexión a `/ws?token=…` por sesión, la cierra al cerrar sesión, reintenta con espera progresiva (1, 2, 4, 8 y 16 s, cinco intentos) y no reintenta con el token vencido. Cada aviso (`estado_cambiado` para el cliente, `plan_nuevo` para el nutricionista) se muestra como notificación accesible e invalida las consultas de planes y el detalle del plan; `estado_cambiado` invalida además sus comidas. Así la pantalla se actualiza sin recargar. `useAvisos()` expone el estado de la conexión y los avisos recibidos.
 
 ## Dependencias relevantes
 
@@ -88,4 +88,7 @@ La API ya no exige `ClienteID` cuando quien solicita es un cliente: el dueño sa
 ### Otras
 
 - El cliente no puede ver el nombre del nutricionista asignado (`GET /usuarios` es solo para nutricionistas); el detalle muestra «Asignado» o «Aún sin asignar».
-- El seguimiento del nutricionista filtra en memoria por `usuario_id`, porque la API le devuelve los registros de todos los clientes.
+- El catálogo de alimentos es de solo lectura: la API todavía no tiene rutas para crear o editar alimentos, así que el editor del menú solo elige entre los existentes.
+- Un alimento puede estar una sola vez en cada comida (restricción de la base). La interfaz no lo ofrece de nuevo y, si llega a enviarse, la API responde 422 `alimento_repetido` y se explica.
+- Los objetivos se crean y se editan, pero la API no tiene ruta para eliminarlos.
+- Pagos, IA, GraphQL, MCP y la analítica todavía no están en el cliente.

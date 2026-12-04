@@ -3,8 +3,10 @@ import type {
   ActividadFisica,
   Alimento,
   Consumo,
+  EstadoSalud,
   NuevaActividad,
   NuevoConsumo,
+  NuevoObjetivo,
   NuevoPeso,
   Objetivo,
   RegistroPeso,
@@ -12,8 +14,19 @@ import type {
 } from './tipos';
 
 export const listarUsuarios = (): Promise<Usuario[]> => pedir<Usuario[]>('/usuarios');
+
+/** Perfil de negocio de la cuenta autenticada. Responde 404 si la cuenta aún no tiene perfil. */
+export const obtenerMiPerfil = (): Promise<Usuario> => pedir<Usuario>('/mi-perfil');
+/** Comprobación de disponibilidad; no necesita sesión. */
+export const obtenerSalud = (): Promise<EstadoSalud> => pedir<EstadoSalud>('/salud', { publica: true });
+
 const conUsuario = (ruta: string, usuarioId?: number) => (usuarioId ? `${ruta}?usuario_id=${usuarioId}` : ruta);
 export const listarObjetivos = (usuarioId?: number): Promise<Objetivo[]> => pedir<Objetivo[]>(conUsuario('/objetivos', usuarioId));
+export const crearObjetivo = (objetivo: NuevoObjetivo): Promise<Objetivo> =>
+  pedir<Objetivo>('/objetivos', { metodo: 'POST', cuerpo: objetivo });
+export const actualizarObjetivo = (id: number, objetivo: NuevoObjetivo): Promise<Objetivo> =>
+  pedir<Objetivo>(`/objetivos/${id}`, { metodo: 'PUT', cuerpo: objetivo });
+
 export const listarAlimentos = (): Promise<Alimento[]> => pedir<Alimento[]>('/alimentos');
 
 export const listarConsumos = (usuarioId?: number): Promise<Consumo[]> => pedir<Consumo[]>(conUsuario('/consumos', usuarioId));

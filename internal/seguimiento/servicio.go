@@ -2,6 +2,7 @@ package seguimiento
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -11,6 +12,9 @@ import (
 var (
 	ErrProhibido      = errors.New("no tiene permiso para consultar este recurso")
 	ErrDatosInvalidos = errors.New("los datos no cumplen las reglas del negocio")
+	// ErrAlimentoRepetido también es ErrDatosInvalidos: la tabla admite cada
+	// alimento una sola vez por comida (UNIQUE comida_id, alimento_id).
+	ErrAlimentoRepetido = fmt.Errorf("%w: el alimento ya está en esta comida", ErrDatosInvalidos)
 )
 
 type Servicio struct{ repo Repositorio }
@@ -224,6 +228,9 @@ func (s *Servicio) CrearDetalle(actual sesion.Sesion, comidaID uint, v DetalleCo
 	if v.AlimentoID == 0 || v.CantidadG <= 0 || !s.repo.AlimentoExiste(v.AlimentoID) {
 		return DetalleComida{}, ErrDatosInvalidos
 	}
+	if s.repo.AlimentoEnComida(comidaID, v.AlimentoID, 0) {
+		return DetalleComida{}, ErrAlimentoRepetido
+	}
 	v.ID, v.ComidaID = 0, comidaID
 	return v, s.repo.CrearDetalle(&v)
 }
@@ -245,6 +252,9 @@ func (s *Servicio) ActualizarDetalle(actual sesion.Sesion, id uint, cambios Deta
 	}
 	if cambios.AlimentoID == 0 || cambios.CantidadG <= 0 || !s.repo.AlimentoExiste(cambios.AlimentoID) {
 		return DetalleComida{}, ErrDatosInvalidos
+	}
+	if s.repo.AlimentoEnComida(v.ComidaID, cambios.AlimentoID, v.ID) {
+		return DetalleComida{}, ErrAlimentoRepetido
 	}
 	v.AlimentoID, v.CantidadG = cambios.AlimentoID, cambios.CantidadG
 	return v, s.repo.GuardarDetalle(&v)

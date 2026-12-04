@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { claves } from '../../api/claves';
 import { listarPlanes } from '../../api/planes';
 import { ESTADOS_PLAN } from '../../api/tipos';
+import { TarjetaPerfil } from '../../componentes/cuenta/TarjetaPerfil';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
 import { EstadoPlan } from '../../componentes/ui/EstadoPlan';
 import { EstadoVacio } from '../../componentes/ui/EstadoVacio';
@@ -109,6 +110,7 @@ export function PanelNutricionista() {
           )}
         </Tarjeta>
       </div>
+      <TarjetaPerfil rol="nutricionista" />
     </div>
   );
 }

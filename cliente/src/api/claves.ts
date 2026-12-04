@@ -9,6 +9,8 @@ export const claves = {
   comidas: (planId: number) => ['comidas', planId] as const,
   detalles: (comidaId: number) => ['detalles-comida', comidaId] as const,
   usuarios: ['usuarios'] as const,
+  miPerfil: ['mi-perfil'] as const,
+  salud: ['salud'] as const,
   fichasClientes: ['fichas-clientes'] as const,
   objetivos: (usuarioId?: number) => ['objetivos', usuarioId ?? 'todos'] as const,
   alimentos: ['alimentos'] as const,

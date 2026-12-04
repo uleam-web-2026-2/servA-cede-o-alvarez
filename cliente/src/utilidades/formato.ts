@@ -7,6 +7,9 @@ const fechaHora = new Intl.DateTimeFormat('es-EC', {
   hour: '2-digit',
   minute: '2-digit',
 });
+// Las fechas sin hora de la API (fecha_inicio, fecha_objetivo) llegan como
+// medianoche UTC: se muestran en UTC para que no retrocedan un día en Ecuador.
+const diaCalendario = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const hora = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit' });
 const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 
@@ -18,6 +21,29 @@ function fechaValida(texto: string): Date | null {
 export function formatearFecha(texto: string): string {
   const fecha = fechaValida(texto);
   return fecha ? fechaCorta.format(fecha) : 'Sin fecha';
+}
+
+/** Para fechas de calendario (sin hora) de la API. */
+export function formatearDia(texto: string): string {
+  const fecha = fechaValida(texto);
+  return fecha ? diaCalendario.format(fecha) : 'Sin fecha';
+}
+
+/** Valor de un <input type="date"> (AAAA-MM-DD) a RFC 3339, como espera la API. */
+export function diaAIso(dia: string): string {
+  return `${dia}T00:00:00Z`;
+}
+
+/** Fecha de la API al formato de un <input type="date">. */
+export function isoADia(texto: string | undefined): string {
+  return texto ? texto.slice(0, 10) : '';
+}
+
+/** Hoy en el calendario del dispositivo, como AAAA-MM-DD. */
+export function hoyParaCampo(): string {
+  const ahora = new Date();
+  const desfase = ahora.getTimezoneOffset() * 60_000;
+  return new Date(ahora.getTime() - desfase).toISOString().slice(0, 10);
 }
 
 export function formatearFechaHora(texto: string): string {

@@ -18,6 +18,8 @@ type Repositorio interface {
 	GuardarObjetivo(*Objetivo) error
 	ListarAlimentos() ([]Alimento, error)
 	AlimentoExiste(uint) bool
+	// AlimentoEnComida dice si el alimento ya está en la comida, sin contar el detalle «excepto».
+	AlimentoEnComida(comidaID, alimentoID, excepto uint) bool
 	ListarPlanes(*uint) ([]PlanAlimenticio, error)
 	BuscarPlan(uint) (PlanAlimenticio, error)
 	ListarComidas(uint) ([]Comida, error)
@@ -80,6 +82,14 @@ func (r *RepositorioGorm) ListarAlimentos() ([]Alimento, error) {
 func (r *RepositorioGorm) AlimentoExiste(id uint) bool {
 	var n int64
 	return r.DB.Model(&Alimento{}).Where("id = ?", id).Count(&n).Error == nil && n == 1
+}
+func (r *RepositorioGorm) AlimentoEnComida(comidaID, alimentoID, excepto uint) bool {
+	var n int64
+	q := r.DB.Model(&DetalleComida{}).Where("comida_id = ? AND alimento_id = ?", comidaID, alimentoID)
+	if excepto > 0 {
+		q = q.Where("id <> ?", excepto)
+	}
+	return q.Count(&n).Error == nil && n > 0
 }
 func (r *RepositorioGorm) ListarPlanes(clienteID *uint) ([]PlanAlimenticio, error) {
 	var v []PlanAlimenticio

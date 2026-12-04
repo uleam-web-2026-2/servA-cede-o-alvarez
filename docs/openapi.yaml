@@ -484,7 +484,7 @@ paths:
     post:
       operationId: crearDetalleComida
       summary: Añade un alimento a una comida
-      description: Solo nutricionista.
+      description: Solo nutricionista. El alimento debe existir, la cantidad ser mayor que 0 y no estar ya en la misma comida (si se repite responde 422 con el código alimento_repetido).
       requestBody:
         required: true
         content:
@@ -506,7 +506,7 @@ paths:
     put:
       operationId: actualizarDetalleComida
       summary: Actualiza un alimento de una comida
-      description: Solo nutricionista.
+      description: Solo nutricionista. El alimento debe existir, la cantidad ser mayor que 0 y no estar ya en la misma comida (si se repite responde 422 con el código alimento_repetido).
       requestBody:
         required: true
         content:

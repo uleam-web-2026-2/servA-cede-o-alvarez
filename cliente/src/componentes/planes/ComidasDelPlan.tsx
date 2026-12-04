@@ -3,16 +3,16 @@ import { useState } from 'react';
 import { claves } from '../../api/claves';
 import { ErrorApi } from '../../api/cliente-http';
 import { listarComidas, listarDetallesComida } from '../../api/planes';
-import { listarAlimentos } from '../../api/seguimiento';
 import type { Comida } from '../../api/tipos';
 import { ETIQUETA_MOMENTO, formatearNumero } from '../../utilidades/formato';
+import { nombreAlimento, useCatalogoAlimentos } from '../seguimiento/useCatalogoAlimentos';
 import { EstadoVacio } from '../ui/EstadoVacio';
 import { MensajeError } from '../ui/MensajeError';
 import { Skeleton } from '../ui/Skeleton';
 
 function DetallesComida({ comidaId }: { comidaId: number }) {
   const detalles = useQuery({ queryKey: claves.detalles(comidaId), queryFn: () => listarDetallesComida(comidaId) });
-  const alimentos = useQuery({ queryKey: claves.alimentos, queryFn: listarAlimentos, staleTime: 10 * 60_000 });
+  const alimentos = useCatalogoAlimentos();
 
   if (detalles.isPending || alimentos.isPending) return <Skeleton lineas={2} texto="Cargando los alimentos de esta comida…" />;
   if (detalles.isError) return <MensajeError error={detalles.error} alReintentar={() => void detalles.refetch()} />;
@@ -33,7 +33,7 @@ function DetallesComida({ comidaId }: { comidaId: number }) {
     <ul className="lista-alimentos">
       {detalles.data.map((detalle) => (
         <li key={detalle.id}>
-          <span>{nombres.get(detalle.alimento_id) ?? 'Alimento sin nombre'}</span>
+          <span>{nombreAlimento(nombres, detalle.alimento_id)}</span>
           <span className="lista-alimentos__cantidad">{formatearNumero(detalle.cantidad_g)} g</span>
         </li>
       ))}
@@ -68,7 +68,7 @@ export function ComidasDelPlan({ planId }: { planId: number }) {
     return (
       <EstadoVacio
         titulo="Este plan todavía no tiene comidas programadas"
-        descripcion="Cuando el nutricionista arme el menú, aparecerá aquí día por día."
+        descripcion="Cuando tu nutricionista arme el menú, aparecerá aquí día por día."
       />
     );
   }
