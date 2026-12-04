@@ -1,0 +1,48 @@
+import { pedir } from './cliente-http';
+import type {
+  CambiosPlan,
+  Comida,
+  DetalleComida,
+  EstadoPlan,
+  NuevoPlan,
+  Plan,
+  PlanAlimenticio,
+} from './tipos';
+
+export function listarPlanes(estado?: EstadoPlan): Promise<Plan[]> {
+  const consulta = estado ? `?estado=${encodeURIComponent(estado)}` : '';
+  return pedir<Plan[]>(`/planes${consulta}`);
+}
+
+export function verPlan(id: number): Promise<Plan> {
+  return pedir<Plan>(`/planes/${id}`);
+}
+
+export function crearPlan(plan: NuevoPlan): Promise<Plan> {
+  return pedir<Plan>('/planes', { metodo: 'POST', cuerpo: plan });
+}
+
+export function actualizarPlan(id: number, cambios: CambiosPlan): Promise<Plan> {
+  return pedir<Plan>(`/planes/${id}`, { metodo: 'PUT', cuerpo: cambios });
+}
+
+export function cambiarEstadoPlan(id: number, estado: EstadoPlan): Promise<Plan> {
+  return pedir<Plan>(`/planes/${id}`, { metodo: 'PATCH', cuerpo: { Estado: estado } });
+}
+
+export function borrarPlan(id: number): Promise<{ mensaje: string }> {
+  return pedir<{ mensaje: string }>(`/planes/${id}`, { metodo: 'DELETE' });
+}
+
+/** Para el cliente devuelve solo sus planes; para el nutricionista, todos los vinculados a un perfil. */
+export function listarPlanesAlimenticios(): Promise<PlanAlimenticio[]> {
+  return pedir<PlanAlimenticio[]>('/planes-alimenticios');
+}
+
+export function listarComidas(planId: number): Promise<Comida[]> {
+  return pedir<Comida[]>(`/planes-alimenticios/${planId}/comidas`);
+}
+
+export function listarDetallesComida(comidaId: number): Promise<DetalleComida[]> {
+  return pedir<DetalleComida[]>(`/comidas/${comidaId}/detalles`);
+}

@@ -1,0 +1,56 @@
+:root {
+  /* Color: sistema NutriBalance de la especificación */
+  --primario: #0f766e;
+  --primario-oscuro: #115e59;
+  --primario-claro: #ccfbf1;
+  --texto: #0f172a;
+  --texto-suave: #475569;
+  --fondo: #f8fafc;
+  --superficie: #ffffff;
+  --borde: #e2e8f0;
+  --exito: #15803d;
+  --advertencia: #b45309;
+  --error: #b91c1c;
+  --informacion: #1d4ed8;
+
+  /* Estados del plan: fondo claro + texto oscuro del mismo tono (contraste AA) */
+  --estado-solicitado-fondo: #e2e8f0;
+  --estado-solicitado-texto: #334155;
+  --estado-revision-fondo: #fef3c7;
+  --estado-revision-texto: #92400e;
+  --estado-activo-fondo: #dcfce7;
+  --estado-activo-texto: #166534;
+  --estado-finalizado-fondo: #dbeafe;
+  --estado-finalizado-texto: #1e40af;
+
+  /* Tipografía: Inter, escala de cuarta justa (1.25) */
+  --fuente: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --texto-xs: 0.8rem;
+  --texto-sm: 0.875rem;
+  --texto-base: 1rem;
+  --texto-lg: 1.25rem;
+  --texto-xl: 1.5625rem;
+  --texto-2xl: 1.953rem;
+
+  /* Espaciado: múltiplos de 4px */
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.25rem;
+  --e6: 1.5rem;
+  --e8: 2rem;
+  --e10: 2.5rem;
+  --e12: 3rem;
+
+  --radio: 10px;
+  --radio-tarjeta: 14px;
+  --sombra: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.04);
+  --sombra-flotante: 0 8px 24px rgb(15 23 42 / 0.12);
+  --foco: 0 0 0 3px #ffffff, 0 0 0 5px var(--primario);
+
+  --ancho-maximo: 1240px;
+  --ancho-lateral: 248px;
+  --alto-nav-movil: 64px;
+  --tactil: 44px;
+}

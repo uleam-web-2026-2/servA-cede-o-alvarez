@@ -1,0 +1,91 @@
+import type { EstadoPlan } from '../api/tipos';
+
+const fechaCorta = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric' });
+const fechaHora = new Intl.DateTimeFormat('es-EC', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const hora = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit' });
+const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
+
+function fechaValida(texto: string): Date | null {
+  const fecha = new Date(texto);
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
+export function formatearFecha(texto: string): string {
+  const fecha = fechaValida(texto);
+  return fecha ? fechaCorta.format(fecha) : 'Sin fecha';
+}
+
+export function formatearFechaHora(texto: string): string {
+  const fecha = fechaValida(texto);
+  return fecha ? fechaHora.format(fecha) : 'Sin fecha';
+}
+
+export function formatearHora(fecha: Date): string {
+  return hora.format(fecha);
+}
+
+export function formatearNumero(valor: number): string {
+  return numero.format(valor);
+}
+
+export const ETIQUETA_ESTADO: Record<EstadoPlan, string> = {
+  solicitado: 'Solicitado',
+  en_revision: 'En revisión',
+  activo: 'Activo',
+  finalizado: 'Finalizado',
+};
+
+export const DESCRIPCION_ESTADO: Record<EstadoPlan, string> = {
+  solicitado: 'Tu solicitud llegó. Un nutricionista la revisará pronto.',
+  en_revision: 'Un nutricionista está preparando tu plan.',
+  activo: 'Tu plan está listo para seguirlo.',
+  finalizado: 'El plan terminó y queda en tu historial.',
+};
+
+const SIGUIENTE: Record<EstadoPlan, EstadoPlan | null> = {
+  solicitado: 'en_revision',
+  en_revision: 'activo',
+  activo: 'finalizado',
+  finalizado: null,
+};
+
+/** La única transición válida desde un estado (la misma máquina de estados de la API). */
+export function siguienteEstado(estado: EstadoPlan): EstadoPlan | null {
+  return SIGUIENTE[estado];
+}
+
+export const ETIQUETA_MOMENTO: Record<string, string> = {
+  desayuno: 'Desayuno',
+  media_manana: 'Media mañana',
+  almuerzo: 'Almuerzo',
+  media_tarde: 'Media tarde',
+  cena: 'Cena',
+};
+
+/** Valor para un <input type="datetime-local"> con la hora actual del dispositivo. */
+export function ahoraParaCampo(): string {
+  const ahora = new Date();
+  const desfase = ahora.getTimezoneOffset() * 60_000;
+  return new Date(ahora.getTime() - desfase).toISOString().slice(0, 16);
+}
+
+/** Convierte el valor de un datetime-local (hora local) a RFC 3339, como espera la API. */
+export function campoAIso(valor: string): string {
+  return new Date(valor).toISOString();
+}
+
+export function masReciente<T>(lista: T[], fecha: (elemento: T) => string): T | undefined {
+  return lista.reduce<T | undefined>((mejor, actual) => {
+    if (!mejor) return actual;
+    return new Date(fecha(actual)).getTime() > new Date(fecha(mejor)).getTime() ? actual : mejor;
+  }, undefined);
+}
+
+export function ordenarPorFechaDesc<T>(lista: T[], fecha: (elemento: T) => string): T[] {
+  return [...lista].sort((a, b) => new Date(fecha(b)).getTime() - new Date(fecha(a)).getTime());
+}
