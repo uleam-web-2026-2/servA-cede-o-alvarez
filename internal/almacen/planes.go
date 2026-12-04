@@ -21,6 +21,9 @@ func (r *PlanesGorm) Crear(plan *planes.Plan) error {
 func (r *PlanesGorm) PerfilIDPorCuenta(cuenta string) (uint, error) {
 	var perfil struct{ ID uint }
 	err := r.DB.Table("usuarios").Select("id").Where("cuenta_nombre = ?", cuenta).Take(&perfil).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return 0, planes.ErrSinPerfil
+	}
 	return perfil.ID, err
 }
 

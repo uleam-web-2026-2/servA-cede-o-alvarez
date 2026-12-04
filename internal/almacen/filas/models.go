@@ -18,7 +18,7 @@ type Cliente struct {
 
 type Plane struct {
 	ID               int64
-	ClienteID        int64
+	ClienteID        sql.NullInt64
 	UsuarioClienteID sql.NullInt64
 	NutricionistaID  sql.NullInt64
 	Nombre           string

@@ -6,6 +6,10 @@ import "errors"
 // independientemente del adaptador de persistencia utilizado.
 var ErrNoExiste = errors.New("no existe el plan")
 
+// ErrSinPerfil indica que la cuenta que solicita el plan no tiene un perfil
+// de negocio en «usuarios», así que el plan no se puede vincular a ella.
+var ErrSinPerfil = errors.New("la cuenta no tiene un perfil de cliente")
+
 // Repositorio es el contrato que necesita el servicio. GORM y sqlc lo
 // implementan en internal/almacen.
 type Repositorio interface {

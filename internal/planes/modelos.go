@@ -11,8 +11,10 @@ type Cliente struct {
 }
 
 type Plan struct {
-	ID        uint
-	ClienteID uint
+	ID uint
+	// ClienteID apunta a la ficha histórica de «clientes». Es opcional: cuando
+	// un cliente solicita su propio plan no se usa, porque el dueño sale del token.
+	ClienteID *uint
 	// UsuarioClienteID enlaza el plan con el perfil autenticado del modelo
 	// completo. ClienteID se conserva temporalmente por compatibilidad con los
 	// talleres anteriores y sus datos.

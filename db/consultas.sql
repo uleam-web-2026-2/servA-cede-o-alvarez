@@ -13,7 +13,7 @@ SELECT p.id,
        c.correo AS cliente_correo,
        c.objetivo_calorico AS cliente_objetivo_calorico
 FROM planes AS p
-JOIN clientes AS c ON c.id = p.cliente_id
+LEFT JOIN clientes AS c ON c.id = p.cliente_id
 WHERE p.id = $1;
 
 -- name: GuardarPlan :execrows

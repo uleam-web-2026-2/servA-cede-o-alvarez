@@ -11,7 +11,12 @@ type CrearPlanPeticion struct {
 }
 
 func (p CrearPlanPeticion) aEntidad() Plan {
-	return Plan{ClienteID: p.ClienteID, Nombre: p.Nombre, CaloriasDiarias: p.CaloriasDiarias}
+	plan := Plan{Nombre: p.Nombre, CaloriasDiarias: p.CaloriasDiarias}
+	if p.ClienteID > 0 {
+		id := p.ClienteID
+		plan.ClienteID = &id
+	}
+	return plan
 }
 
 // ActualizarPlanPeticion no permite cambiar el cliente, el ID ni el estado.
@@ -33,7 +38,7 @@ type ClienteResumenRespuesta struct {
 
 type PlanRespuesta struct {
 	ID               uint                     `json:"ID"`
-	ClienteID        uint                     `json:"ClienteID"`
+	ClienteID        *uint                    `json:"ClienteID,omitempty"`
 	UsuarioClienteID *uint                    `json:"UsuarioClienteID,omitempty"`
 	NutricionistaID  *uint                    `json:"NutricionistaID,omitempty"`
 	Cliente          *ClienteResumenRespuesta `json:"Cliente,omitempty"`

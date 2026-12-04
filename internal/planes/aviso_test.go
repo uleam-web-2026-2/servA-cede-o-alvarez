@@ -30,7 +30,7 @@ func (a *avisadorFalso) AvisarAdministracion(av Aviso, excepto string) {
 }
 
 func TestCambiarEstadoAvisaAlDueno(t *testing.T) {
-	repo := nuevoRepoFalso(Plan{ID: 7, ClienteID: 1, Nombre: "Plan de prueba", CaloriasDiarias: 1600, Estado: "solicitado", Dueno: "cliente_demo"})
+	repo := nuevoRepoFalso(Plan{ID: 7, Nombre: "Plan de prueba", CaloriasDiarias: 1600, Estado: "solicitado", Dueno: "cliente_demo"})
 	avisos := &avisadorFalso{}
 	servicio := NuevoServicio(repo)
 	servicio.AvisarCon(avisos)
@@ -52,7 +52,7 @@ func TestCambiarEstadoAvisaAlDueno(t *testing.T) {
 }
 
 func TestCambiarEstadoAsignaNutricionista(t *testing.T) {
-	repo := nuevoRepoFalso(Plan{ID: 12, ClienteID: 1, Estado: "solicitado", Dueno: "cliente_demo"})
+	repo := nuevoRepoFalso(Plan{ID: 12, Estado: "solicitado", Dueno: "cliente_demo"})
 	servicio := NuevoServicio(repo)
 
 	plan, err := servicio.CambiarEstadoComo(12, "en_revision", "nutricionista_demo")
@@ -65,7 +65,7 @@ func TestCambiarEstadoAsignaNutricionista(t *testing.T) {
 }
 
 func TestTransicionProhibidaNoAvisa(t *testing.T) {
-	repo := nuevoRepoFalso(Plan{ID: 8, ClienteID: 1, Estado: "solicitado", Dueno: "cliente_demo"})
+	repo := nuevoRepoFalso(Plan{ID: 8, Estado: "solicitado", Dueno: "cliente_demo"})
 	avisos := &avisadorFalso{}
 	servicio := NuevoServicio(repo)
 	servicio.AvisarCon(avisos)
@@ -80,7 +80,7 @@ func TestTransicionProhibidaNoAvisa(t *testing.T) {
 }
 
 func TestGuardarFallidoNoAvisa(t *testing.T) {
-	repo := nuevoRepoFalso(Plan{ID: 9, ClienteID: 1, Estado: "solicitado", Dueno: "cliente_demo"})
+	repo := nuevoRepoFalso(Plan{ID: 9, Estado: "solicitado", Dueno: "cliente_demo"})
 	repo.errGuardar = errBaseCaida
 	avisos := &avisadorFalso{}
 	servicio := NuevoServicio(repo)
@@ -133,7 +133,7 @@ func TestRetoCrearPlanAvisaALaAdministracion(t *testing.T) {
 	servicio := NuevoServicio(repo)
 	servicio.AvisarCon(avisos)
 
-	plan := Plan{ClienteID: 1, Nombre: "Plan nuevo", CaloriasDiarias: 1600, Dueno: "cliente_demo"}
+	plan := Plan{Nombre: "Plan nuevo", CaloriasDiarias: 1600, Dueno: "cliente_demo"}
 	if err := servicio.Crear(&plan); err != nil {
 		t.Fatal(err)
 	}

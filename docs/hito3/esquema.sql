@@ -171,3 +171,12 @@ END $$;
 
 CREATE INDEX IF NOT EXISTS planes_usuario_cliente_id_idx ON planes(usuario_cliente_id);
 CREATE INDEX IF NOT EXISTS planes_nutricionista_id_idx ON planes(nutricionista_id);
+
+-- 016_cliente_id_opcional.sql
+-- Hito 3 · Un cliente solicita su plan sin ficha histórica.
+-- planes.cliente_id apunta a la tabla «clientes» de los talleres. Cuando un
+-- cliente solicita su propio plan, el dueño sale del token (dueno y
+-- usuario_cliente_id), así que la ficha histórica pasa a ser opcional.
+-- La clave foránea se conserva: si hay ficha, tiene que existir.
+-- Es idempotente: se puede aplicar más de una vez.
+ALTER TABLE planes ALTER COLUMN cliente_id DROP NOT NULL;

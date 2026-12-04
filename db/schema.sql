@@ -1,6 +1,6 @@
 CREATE TABLE planes (
     id bigserial PRIMARY KEY,
-    cliente_id bigint NOT NULL,
+    cliente_id bigint,
     usuario_cliente_id bigint,
     nutricionista_id bigint,
     nombre text NOT NULL,

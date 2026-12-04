@@ -31,13 +31,20 @@ func (a *PlanesSqlc) Buscar(id uint) (planes.Plan, error) {
 		return planes.Plan{}, err
 	}
 	plan := planes.Plan{
-		ID: uint(fila.ID), ClienteID: uint(fila.ClienteID),
+		ID:     uint(fila.ID),
 		Nombre: fila.Nombre, CaloriasDiarias: int(fila.CaloriasDiarias),
 		Estado: fila.Estado, Dueno: fila.Dueno, Creado: fila.Creado,
-		Cliente: &planes.Cliente{
-			ID: uint(fila.ClienteIDRef), Nombre: fila.ClienteNombre,
-			Correo: fila.ClienteCorreo, ObjetivoCalorico: int(fila.ClienteObjetivoCalorico),
-		},
+	}
+	if fila.ClienteID.Valid {
+		id := uint(fila.ClienteID.Int64)
+		plan.ClienteID = &id
+	}
+	// La ficha histórica es opcional: llega por LEFT JOIN y puede no existir.
+	if fila.ClienteIDRef.Valid {
+		plan.Cliente = &planes.Cliente{
+			ID: uint(fila.ClienteIDRef.Int64), Nombre: fila.ClienteNombre.String,
+			Correo: fila.ClienteCorreo.String, ObjetivoCalorico: int(fila.ClienteObjetivoCalorico.Int64),
+		}
 	}
 	if fila.UsuarioClienteID.Valid {
 		id := uint(fila.UsuarioClienteID.Int64)
@@ -52,7 +59,7 @@ func (a *PlanesSqlc) Buscar(id uint) (planes.Plan, error) {
 
 func (a *PlanesSqlc) Guardar(plan *planes.Plan) error {
 	filasAfectadas, err := a.q.GuardarPlan(context.Background(), filas.GuardarPlanParams{
-		ID: int64(plan.ID), ClienteID: int64(plan.ClienteID),
+		ID: int64(plan.ID), ClienteID: enteroNulo(plan.ClienteID),
 		Nombre: plan.Nombre, CaloriasDiarias: int64(plan.CaloriasDiarias),
 		Estado: plan.Estado, UsuarioClienteID: enteroNulo(plan.UsuarioClienteID),
 		NutricionistaID: enteroNulo(plan.NutricionistaID),

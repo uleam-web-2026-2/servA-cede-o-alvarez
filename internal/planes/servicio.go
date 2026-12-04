@@ -46,6 +46,45 @@ func (s *ServicioPlan) Listar(estado string) ([]Plan, error) {
 	return s.repo.Listar(estado)
 }
 
+// Visor describe quién consulta los planes: el nutricionista ve todos; un
+// cliente, solo los que creó con su cuenta.
+type Visor struct {
+	Cuenta string
+	VeTodo bool
+}
+
+func (v Visor) puedeVer(plan Plan) bool {
+	return v.VeTodo || (v.Cuenta != "" && plan.Dueno == v.Cuenta)
+}
+
+// ListarPara devuelve solo los planes que el visor puede ver.
+func (s *ServicioPlan) ListarPara(v Visor, estado string) ([]Plan, error) {
+	lista, err := s.repo.Listar(estado)
+	if err != nil || v.VeTodo {
+		return lista, err
+	}
+	propios := make([]Plan, 0, len(lista))
+	for _, plan := range lista {
+		if v.puedeVer(plan) {
+			propios = append(propios, plan)
+		}
+	}
+	return propios, nil
+}
+
+// BuscarPara responde ErrNoExiste si el plan es de otra persona: así un cliente
+// no puede ni confirmar que existe un plan ajeno.
+func (s *ServicioPlan) BuscarPara(v Visor, id uint) (Plan, error) {
+	plan, err := s.repo.Buscar(id)
+	if err != nil {
+		return Plan{}, err
+	}
+	if !v.puedeVer(plan) {
+		return Plan{}, ErrNoExiste
+	}
+	return plan, nil
+}
+
 func (s *ServicioPlan) ListarClientes() ([]Cliente, error) {
 	return s.repo.ListarClientes()
 }

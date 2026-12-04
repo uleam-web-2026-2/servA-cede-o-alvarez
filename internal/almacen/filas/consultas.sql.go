@@ -26,13 +26,13 @@ SELECT p.id,
        c.correo AS cliente_correo,
        c.objetivo_calorico AS cliente_objetivo_calorico
 FROM planes AS p
-JOIN clientes AS c ON c.id = p.cliente_id
+LEFT JOIN clientes AS c ON c.id = p.cliente_id
 WHERE p.id = $1
 `
 
 type BuscarPlanRow struct {
 	ID                      int64
-	ClienteID               int64
+	ClienteID               sql.NullInt64
 	Nombre                  string
 	CaloriasDiarias         int64
 	Estado                  string
@@ -40,10 +40,10 @@ type BuscarPlanRow struct {
 	UsuarioClienteID        sql.NullInt64
 	NutricionistaID         sql.NullInt64
 	Creado                  time.Time
-	ClienteIDRef            int64
-	ClienteNombre           string
-	ClienteCorreo           string
-	ClienteObjetivoCalorico int64
+	ClienteIDRef            sql.NullInt64
+	ClienteNombre           sql.NullString
+	ClienteCorreo           sql.NullString
+	ClienteObjetivoCalorico sql.NullInt64
 }
 
 func (q *Queries) BuscarPlan(ctx context.Context, id int64) (BuscarPlanRow, error) {
@@ -80,7 +80,7 @@ WHERE id = $1
 
 type GuardarPlanParams struct {
 	ID               int64
-	ClienteID        int64
+	ClienteID        sql.NullInt64
 	Nombre           string
 	CaloriasDiarias  int64
 	Estado           string

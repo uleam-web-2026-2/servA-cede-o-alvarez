@@ -36,9 +36,10 @@ func (m *Manejador) Rutas(r chi.Router, tokenArgs ...*sesion.Tokens) {
 	conSesion.Post("/planes", m.crear)
 	conSesion.Get("/planes", m.listar)
 	conSesion.Get("/planes/{id}", m.verUno)
-	conSesion.Get("/clientes", m.listarClientes)
 
 	soloNutricionista := conSesion.With(sesion.SoloRol(sesion.RolNutricionista))
+	// Las fichas de «clientes» tienen datos personales de todos: solo el nutricionista.
+	soloNutricionista.Get("/clientes", m.listarClientes)
 	soloNutricionista.Patch("/planes/{id}", m.cambiarEstado)
 	soloNutricionista.Put("/planes/{id}", m.actualizar)
 	soloNutricionista.Delete("/planes/{id}", m.borrar)
@@ -90,8 +91,9 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 	// CrearPlanPeticion no tiene campo Dueno, así que el cliente no puede
 	// escribir otro nombre. Con esto el plan sabe de quién es y a quién
 	// avisarle cuando el nutricionista cambie su estado.
-	if s, ok := sesion.De(r); ok {
-		plan.Dueno = s.Nombre
+	actual, conSesion := sesion.De(r)
+	if conSesion {
+		plan.Dueno = actual.Nombre
 	}
 	nombre, ok := validarCamposPlan(plan.Nombre, plan.CaloriasDiarias)
 	if !ok {
@@ -104,13 +106,22 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !m.Servicio.ClienteExiste(plan.ClienteID) {
+	// Un cliente solicita su plan para sí mismo: el dueño sale del token y la
+	// ficha histórica de «clientes» no se elige desde el cuerpo. Quien registra
+	// un plan para otra persona (el nutricionista) sí indica una ficha existente.
+	if conSesion && actual.Rol == sesion.RolCliente {
+		plan.ClienteID = nil
+	} else if plan.ClienteID == nil || !m.Servicio.ClienteExiste(*plan.ClienteID) {
 		respuesta.Error(w, http.StatusUnprocessableEntity, "cliente_no_existe", "el cliente indicado no existe")
 		return
 	}
 
 	plan.Nombre = nombre
 	if err := m.Servicio.Crear(&plan); err != nil {
+		if errors.Is(err, ErrSinPerfil) {
+			respuesta.Error(w, http.StatusUnprocessableEntity, "sin_perfil", "la cuenta todavía no tiene un perfil de cliente")
+			return
+		}
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo guardar el plan")
 		return
 	}
@@ -129,7 +140,7 @@ func (m *Manejador) listar(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	lista, err := m.Servicio.Listar(estado)
+	lista, err := m.Servicio.ListarPara(visorDe(r), estado)
 	if err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo listar los planes")
 		return
@@ -144,7 +155,7 @@ func (m *Manejador) verUno(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	plan, err := m.Servicio.Buscar(id)
+	plan, err := m.Servicio.BuscarPara(visorDe(r), id)
 	if errors.Is(err, ErrNoExiste) {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return
@@ -156,6 +167,17 @@ func (m *Manejador) verUno(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respuesta.Exito(w, http.StatusOK, nuevaPlanRespuesta(plan))
+}
+
+// visorDe dice qué planes puede ver quien hace la petición. El nutricionista
+// ve todos; cualquier otra cuenta, solo los suyos. Sin sesión solo ocurre en
+// las rutas sin guardia que usan las pruebas, y allí no se filtra.
+func visorDe(r *http.Request) Visor {
+	actual, ok := sesion.De(r)
+	if !ok || actual.Rol == sesion.RolNutricionista {
+		return Visor{VeTodo: true}
+	}
+	return Visor{Cuenta: actual.Nombre}
 }
 
 func (m *Manejador) actualizar(w http.ResponseWriter, r *http.Request) {

@@ -48,6 +48,7 @@ paths:
     get:
       operationId: listarPlanes
       summary: Lista los planes de alimentación
+      description: El nutricionista ve todos; un cliente, solo los que solicitó con su cuenta.
       parameters:
         - name: estado
           in: query
@@ -68,6 +69,9 @@ paths:
     post:
       operationId: crearPlan
       summary: Crea un plan de alimentación
+      description: >-
+        Un cliente solicita su plan solo con Nombre y CaloriasDiarias; el dueño
+        sale del token. Un nutricionista indica además el ClienteID de una ficha existente.
       requestBody:
         required: true
         content:
@@ -103,6 +107,7 @@ paths:
     get:
       operationId: verPlan
       summary: Consulta un plan por su identificador
+      description: Un cliente recibe 404 si el plan es de otra persona.
       responses:
         '200':
           description: Plan encontrado
@@ -203,7 +208,8 @@ paths:
   /clientes:
     get:
       operationId: listarClientes
-      summary: Lista los clientes registrados
+      summary: Lista las fichas de clientes registradas
+      description: Solo nutricionista; las fichas tienen datos personales de todos los clientes.
       responses:
         '200':
           description: Lista de clientes
@@ -218,6 +224,8 @@ paths:
                     items: {$ref: '#/components/schemas/Cliente'}
         '401':
           $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
 
   /usuarios:
     get:
@@ -632,13 +640,14 @@ components:
       enum: [solicitado, en_revision, activo, finalizado]
     Plan:
       type: object
-      required: [ID, ClienteID, Nombre, CaloriasDiarias, Estado]
+      required: [ID, Nombre, CaloriasDiarias, Estado]
       properties:
         ID:
           type: integer
           readOnly: true
         ClienteID:
           type: integer
+          description: Ficha histórica de «clientes»; no viene cuando el plan lo solicitó el propio cliente.
         UsuarioClienteID:
           type: integer
           description: Perfil de negocio propietario, obtenido del token.
@@ -662,10 +671,12 @@ components:
           readOnly: true
     PlanNuevo:
       type: object
-      required: [ClienteID, Nombre, CaloriasDiarias]
+      required: [Nombre, CaloriasDiarias]
       properties:
         ClienteID:
           type: integer
+          minimum: 1
+          description: Solo cuando un nutricionista registra el plan para una ficha existente. Si quien pide es un cliente, se ignora y el dueño sale del token.
         Nombre:
           type: string
         CaloriasDiarias:

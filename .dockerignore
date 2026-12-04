@@ -6,3 +6,6 @@
 # Historia y archivos generados localmente.
 .git
 *.exe
+
+# El cliente web se publica aparte: la imagen de la API no lo necesita.
+cliente/
