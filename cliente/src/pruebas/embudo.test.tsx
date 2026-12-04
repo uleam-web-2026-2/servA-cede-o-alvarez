@@ -127,8 +127,10 @@ describe('cupón al pagar', () => {
     });
     capturarOrigen('?ref=facebook');
     renderizarApp('/app/planes/17', { token: crearToken('cliente') });
-    const tarjeta = await screen.findByRole('heading', { name: 'Pago de prueba' });
-    const seccion = tarjeta.closest('section');
+    // La pantalla consulta primero el estado del pago; esperar el campo evita
+    // inspeccionar el skeleton antes de que aparezca el formulario.
+    const cupon = await screen.findByLabelText('Cupón (opcional)');
+    const seccion = cupon.closest('section');
     expect(seccion).not.toBeNull();
     expect(within(seccion as HTMLElement).getByLabelText('Cupón (opcional)')).toHaveValue('BIENVENIDA10');
   });
