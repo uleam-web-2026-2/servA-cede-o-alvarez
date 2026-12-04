@@ -44,6 +44,31 @@ paths:
         '401':
           $ref: '#/components/responses/Error401'
 
+  /salud:
+    get:
+      operationId: salud
+      summary: Comprueba que la API está disponible
+      security: []
+      responses:
+        '200':
+          description: API disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, datos]
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: object
+                    required: [estado]
+                    properties:
+                      estado: {type: string, const: ok}
+        '503':
+          description: API no disponible
+        '404':
+          description: Ruta no encontrada
+
   /planes:
     get:
       operationId: listarPlanes
@@ -252,6 +277,11 @@ paths:
       operationId: listarObjetivos
       summary: Consulta objetivos nutricionales
       description: Cliente consulta los propios; nutricionista consulta todos.
+      parameters:
+        - name: usuario_id
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1}
       responses:
         '200':
           description: Objetivos con referencia al usuario propietario
@@ -265,6 +295,58 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/Objetivo'}
         '401': {$ref: '#/components/responses/Error401'}
+    post:
+      operationId: crearObjetivo
+      summary: Crea un objetivo para un cliente
+      description: Solo nutricionista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ObjetivoNuevo'}
+      responses:
+        '201': {description: Objetivo creado}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+  /mi-perfil:
+    get:
+      operationId: miPerfil
+      summary: Consulta el perfil autenticado
+      responses:
+        '200':
+          description: Perfil autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos: {$ref: '#/components/schemas/Usuario'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '422': {$ref: '#/components/responses/Error422'}
+  /objetivos/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    put:
+      operationId: actualizarObjetivo
+      summary: Actualiza un objetivo
+      description: Solo nutricionista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ObjetivoNuevo'}
+      responses:
+        '200': {description: Objetivo actualizado}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
   /alimentos:
     get:
       operationId: listarAlimentos
@@ -327,6 +409,53 @@ paths:
         '401': {$ref: '#/components/responses/Error401'}
         '403': {$ref: '#/components/responses/Error403'}
         '404': {$ref: '#/components/responses/Error404'}
+    post:
+      operationId: crearComida
+      summary: Añade una comida a un plan
+      description: Solo nutricionista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ComidaNueva'}
+      responses:
+        '201': {description: Comida creada}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
+  /comidas/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    put:
+      operationId: actualizarComida
+      summary: Actualiza una comida
+      description: Solo nutricionista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ComidaNueva'}
+      responses:
+        '200': {description: Comida actualizada}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
+    delete:
+      operationId: borrarComida
+      summary: Elimina una comida
+      description: Solo nutricionista.
+      responses:
+        '200': {description: Comida eliminada}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
   /comidas/{id}/detalles:
     parameters:
       - name: id
@@ -352,11 +481,62 @@ paths:
         '401': {$ref: '#/components/responses/Error401'}
         '403': {$ref: '#/components/responses/Error403'}
         '404': {$ref: '#/components/responses/Error404'}
+    post:
+      operationId: crearDetalleComida
+      summary: Añade un alimento a una comida
+      description: Solo nutricionista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DetalleComidaNuevo'}
+      responses:
+        '201': {description: Detalle creado}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
+  /detalles-comida/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    put:
+      operationId: actualizarDetalleComida
+      summary: Actualiza un alimento de una comida
+      description: Solo nutricionista.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DetalleComidaNuevo'}
+      responses:
+        '200': {description: Detalle actualizado}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
+    delete:
+      operationId: borrarDetalleComida
+      summary: Elimina un alimento de una comida
+      description: Solo nutricionista.
+      responses:
+        '200': {description: Detalle eliminado}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
   /consumos:
     get:
       operationId: listarConsumos
       summary: Consulta consumos registrados
       description: Cliente consulta los propios; nutricionista consulta todos.
+      parameters:
+        - name: usuario_id
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1}
       responses:
         '200':
           description: Consumos del seguimiento nutricional
@@ -402,6 +582,11 @@ paths:
       operationId: listarActividadesFisicas
       summary: Consulta actividades físicas
       description: Cliente consulta las propias; nutricionista consulta todas.
+      parameters:
+        - name: usuario_id
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1}
       responses:
         '200':
           description: Actividades registradas
@@ -447,6 +632,11 @@ paths:
       operationId: listarRegistrosPeso
       summary: Consulta el historial de peso
       description: Cliente consulta el propio; nutricionista consulta todos.
+      parameters:
+        - name: usuario_id
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1}
       responses:
         '200':
           description: Mediciones de peso
@@ -513,6 +703,16 @@ components:
         calorias_diarias_meta: {type: integer}
         fecha_inicio: {type: string, format: date}
         fecha_objetivo: {type: string, format: date}
+    ObjetivoNuevo:
+      type: object
+      additionalProperties: false
+      required: [usuario_id, peso_meta_kg, calorias_diarias_meta, fecha_inicio]
+      properties:
+        usuario_id: {type: integer, minimum: 1}
+        peso_meta_kg: {type: number, minimum: 20, maximum: 500}
+        calorias_diarias_meta: {type: integer, minimum: 1200, maximum: 3000}
+        fecha_inicio: {type: string, format: date-time}
+        fecha_objetivo: {type: string, format: date-time}
     Alimento:
       type: object
       required: [id, nombre, porcion_base_g, calorias_kcal, proteinas_g, carbohidratos_g, grasas_g]
@@ -547,6 +747,14 @@ components:
         dia_plan: {type: integer}
         momento: {type: string, enum: [desayuno, media_manana, almuerzo, media_tarde, cena]}
         nombre: {type: string}
+    ComidaNueva:
+      type: object
+      additionalProperties: false
+      required: [dia_plan, momento, nombre]
+      properties:
+        dia_plan: {type: integer, minimum: 1}
+        momento: {type: string, enum: [desayuno, media_manana, almuerzo, media_tarde, cena]}
+        nombre: {type: string, minLength: 1}
     DetalleComida:
       type: object
       description: Entidad de unión de la relación N a M entre Comida y Alimento.
@@ -556,6 +764,13 @@ components:
         comida_id: {type: integer, description: Referencia a Comida.}
         alimento_id: {type: integer, description: Referencia a Alimento.}
         cantidad_g: {type: number}
+    DetalleComidaNuevo:
+      type: object
+      additionalProperties: false
+      required: [alimento_id, cantidad_g]
+      properties:
+        alimento_id: {type: integer, minimum: 1}
+        cantidad_g: {type: number, exclusiveMinimum: 0}
     Consumo:
       type: object
       required: [id, usuario_id, alimento_id, cantidad_g, registrado]

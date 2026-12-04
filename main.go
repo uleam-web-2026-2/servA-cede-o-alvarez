@@ -105,6 +105,9 @@ func main() {
 	tokens := sesion.NuevosTokens(cfg.ClaveFirma)
 	login := &sesion.Manejador{DB: db, Tokens: tokens}
 	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/login", login.Login)
+	r.Get("/salud", func(w http.ResponseWriter, _ *http.Request) {
+		respuesta.Exito(w, http.StatusOK, map[string]string{"estado": "ok"})
+	})
 	repoGorm := &almacen.PlanesGorm{DB: db}
 	conexion, err := db.DB()
 	if err != nil {

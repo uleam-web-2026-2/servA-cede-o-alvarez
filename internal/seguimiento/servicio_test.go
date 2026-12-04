@@ -25,8 +25,20 @@ func (r *repositorioFalso) UsuarioPorCuenta(string) (Usuario, error) {
 	}
 	return r.usuario, nil
 }
+func (r *repositorioFalso) UsuarioPorID(id uint) (Usuario, error) {
+	if id == r.usuario.ID {
+		return r.usuario, nil
+	}
+	if id == 2 {
+		return Usuario{ID: 2, Rol: sesion.RolCliente}, nil
+	}
+	return Usuario{}, ErrNoExiste
+}
 func (r *repositorioFalso) ListarUsuarios() ([]Usuario, error)        { return []Usuario{r.usuario}, nil }
 func (r *repositorioFalso) ListarObjetivos(*uint) ([]Objetivo, error) { return nil, nil }
+func (r *repositorioFalso) BuscarObjetivo(uint) (Objetivo, error)     { return Objetivo{}, ErrNoExiste }
+func (r *repositorioFalso) CrearObjetivo(*Objetivo) error             { return nil }
+func (r *repositorioFalso) GuardarObjetivo(*Objetivo) error           { return nil }
 func (r *repositorioFalso) ListarAlimentos() ([]Alimento, error)      { return nil, nil }
 func (r *repositorioFalso) AlimentoExiste(uint) bool                  { return r.alimentoExiste }
 func (r *repositorioFalso) ListarPlanes(id *uint) ([]PlanAlimenticio, error) {
@@ -41,8 +53,17 @@ func (r *repositorioFalso) BuscarPlan(uint) (PlanAlimenticio, error) {
 }
 func (r *repositorioFalso) ListarComidas(uint) ([]Comida, error)         { return nil, nil }
 func (r *repositorioFalso) BuscarComida(uint) (Comida, error)            { return Comida{}, ErrNoExiste }
+func (r *repositorioFalso) CrearComida(*Comida) error                    { return nil }
+func (r *repositorioFalso) GuardarComida(*Comida) error                  { return nil }
+func (r *repositorioFalso) BorrarComida(uint) (int64, error)             { return 1, nil }
 func (r *repositorioFalso) ListarDetalles(uint) ([]DetalleComida, error) { return nil, nil }
-func (r *repositorioFalso) ListarConsumos(*uint) ([]Consumo, error)      { return nil, nil }
+func (r *repositorioFalso) BuscarDetalle(uint) (DetalleComida, error) {
+	return DetalleComida{}, ErrNoExiste
+}
+func (r *repositorioFalso) CrearDetalle(*DetalleComida) error       { return nil }
+func (r *repositorioFalso) GuardarDetalle(*DetalleComida) error     { return nil }
+func (r *repositorioFalso) BorrarDetalle(uint) (int64, error)       { return 1, nil }
+func (r *repositorioFalso) ListarConsumos(*uint) ([]Consumo, error) { return nil, nil }
 func (r *repositorioFalso) CrearConsumo(v *Consumo) error {
 	v.ID = 9
 	r.consumoCreado = *v
@@ -118,7 +139,7 @@ func TestClienteNoVeComidasDeUnPlanAjeno(t *testing.T) {
 func TestNutricionistaListaSinNecesitarPerfil(t *testing.T) {
 	repo := &repositorioFalso{sinPerfil: true}
 	s := NuevoServicio(repo)
-	if _, err := s.Consumos(sesion.Sesion{Nombre: "nutricionista_demo", Rol: sesion.RolNutricionista}); err != nil {
+	if _, err := s.Consumos(sesion.Sesion{Nombre: "nutricionista_demo", Rol: sesion.RolNutricionista}, nil); err != nil {
 		t.Fatalf("error=%v; el nutricionista no necesita perfil para listar", err)
 	}
 	if repo.pidioPerfil {
@@ -128,7 +149,7 @@ func TestNutricionistaListaSinNecesitarPerfil(t *testing.T) {
 
 func TestClienteSinPerfilVeListaVacia(t *testing.T) {
 	s := NuevoServicio(&repositorioFalso{sinPerfil: true})
-	v, err := s.Pesos(sesion.Sesion{Nombre: "cliente_nuevo", Rol: sesion.RolCliente})
+	v, err := s.Pesos(sesion.Sesion{Nombre: "cliente_nuevo", Rol: sesion.RolCliente}, nil)
 	if err != nil || v == nil || len(v) != 0 {
 		t.Fatalf("pesos=%v error=%v; se esperaba una lista vacía sin error", v, err)
 	}

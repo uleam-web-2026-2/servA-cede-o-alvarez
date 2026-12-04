@@ -68,3 +68,11 @@ crear peso: 201
 ```
 
 Estas comprobaciones son técnicas y no sustituyen las evidencias finales del Hito 3.
+
+## Extensión de la Fase 2
+
+La API permite completar el plan desde el panel del nutricionista mediante objetivos,
+comidas y detalles de alimentos. También ofrece `GET /mi-perfil`, `GET /salud` y filtros
+seguros `usuario_id` para objetivos y seguimiento. Los clientes conservan lectura de
+sus propios datos; las operaciones de escritura sobre objetivos, comidas y detalles
+requieren rol `nutricionista`.

@@ -20,13 +20,12 @@ import { formatearFecha, formatearFechaHora, formatearNumero, ordenarPorFechaDes
 import { CabeceraPagina } from '../Cabecera';
 
 function SeguimientoDe({ usuarioId }: { usuarioId: number }) {
-  const objetivos = useQuery({ queryKey: claves.objetivos, queryFn: listarObjetivos });
-  const consumos = useQuery({ queryKey: claves.consumos, queryFn: listarConsumos });
-  const actividades = useQuery({ queryKey: claves.actividades, queryFn: listarActividades });
-  const pesos = useQuery({ queryKey: claves.pesos, queryFn: listarPesos });
+  const objetivos = useQuery({ queryKey: claves.objetivos(usuarioId), queryFn: () => listarObjetivos(usuarioId) });
+  const consumos = useQuery({ queryKey: claves.consumos(usuarioId), queryFn: () => listarConsumos(usuarioId) });
+  const actividades = useQuery({ queryKey: claves.actividades(usuarioId), queryFn: () => listarActividades(usuarioId) });
+  const pesos = useQuery({ queryKey: claves.pesos(usuarioId), queryFn: () => listarPesos(usuarioId) });
   const alimentos = useQuery({ queryKey: claves.alimentos, queryFn: listarAlimentos, staleTime: 10 * 60_000 });
   const nombres = new Map((alimentos.data ?? []).map((a) => [a.id, a.nombre]));
-  // La API devuelve al nutricionista los registros de todos: aquí se separan por cliente.
   const delCliente = <T extends { usuario_id: number }>(lista: T[]) => lista.filter((r) => r.usuario_id === usuarioId);
 
   return (

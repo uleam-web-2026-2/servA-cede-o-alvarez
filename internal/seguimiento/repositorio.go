@@ -10,15 +10,26 @@ var ErrNoExiste = errors.New("el recurso no existe")
 
 type Repositorio interface {
 	UsuarioPorCuenta(string) (Usuario, error)
+	UsuarioPorID(uint) (Usuario, error)
 	ListarUsuarios() ([]Usuario, error)
 	ListarObjetivos(*uint) ([]Objetivo, error)
+	BuscarObjetivo(uint) (Objetivo, error)
+	CrearObjetivo(*Objetivo) error
+	GuardarObjetivo(*Objetivo) error
 	ListarAlimentos() ([]Alimento, error)
 	AlimentoExiste(uint) bool
 	ListarPlanes(*uint) ([]PlanAlimenticio, error)
 	BuscarPlan(uint) (PlanAlimenticio, error)
 	ListarComidas(uint) ([]Comida, error)
 	BuscarComida(uint) (Comida, error)
+	CrearComida(*Comida) error
+	GuardarComida(*Comida) error
+	BorrarComida(uint) (int64, error)
 	ListarDetalles(uint) ([]DetalleComida, error)
+	BuscarDetalle(uint) (DetalleComida, error)
+	CrearDetalle(*DetalleComida) error
+	GuardarDetalle(*DetalleComida) error
+	BorrarDetalle(uint) (int64, error)
 	ListarConsumos(*uint) ([]Consumo, error)
 	CrearConsumo(*Consumo) error
 	ListarActividades(*uint) ([]ActividadFisica, error)
@@ -40,6 +51,10 @@ func (r *RepositorioGorm) UsuarioPorCuenta(cuenta string) (Usuario, error) {
 	var v Usuario
 	return noEncontrado(r.DB.Where("cuenta_nombre = ?", cuenta).First(&v), v)
 }
+func (r *RepositorioGorm) UsuarioPorID(id uint) (Usuario, error) {
+	var v Usuario
+	return noEncontrado(r.DB.First(&v, id), v)
+}
 func (r *RepositorioGorm) ListarUsuarios() ([]Usuario, error) {
 	var v []Usuario
 	return v, r.DB.Order("id").Find(&v).Error
@@ -52,6 +67,12 @@ func (r *RepositorioGorm) ListarObjetivos(id *uint) ([]Objetivo, error) {
 	}
 	return v, q.Find(&v).Error
 }
+func (r *RepositorioGorm) BuscarObjetivo(id uint) (Objetivo, error) {
+	var v Objetivo
+	return noEncontrado(r.DB.First(&v, id), v)
+}
+func (r *RepositorioGorm) CrearObjetivo(v *Objetivo) error   { return r.DB.Create(v).Error }
+func (r *RepositorioGorm) GuardarObjetivo(v *Objetivo) error { return r.DB.Save(v).Error }
 func (r *RepositorioGorm) ListarAlimentos() ([]Alimento, error) {
 	var v []Alimento
 	return v, r.DB.Order("nombre").Find(&v).Error
@@ -80,9 +101,25 @@ func (r *RepositorioGorm) BuscarComida(id uint) (Comida, error) {
 	var v Comida
 	return noEncontrado(r.DB.First(&v, id), v)
 }
+func (r *RepositorioGorm) CrearComida(v *Comida) error   { return r.DB.Create(v).Error }
+func (r *RepositorioGorm) GuardarComida(v *Comida) error { return r.DB.Save(v).Error }
+func (r *RepositorioGorm) BorrarComida(id uint) (int64, error) {
+	res := r.DB.Delete(&Comida{}, id)
+	return res.RowsAffected, res.Error
+}
 func (r *RepositorioGorm) ListarDetalles(comidaID uint) ([]DetalleComida, error) {
 	var v []DetalleComida
 	return v, r.DB.Where("comida_id = ?", comidaID).Order("id").Find(&v).Error
+}
+func (r *RepositorioGorm) BuscarDetalle(id uint) (DetalleComida, error) {
+	var v DetalleComida
+	return noEncontrado(r.DB.First(&v, id), v)
+}
+func (r *RepositorioGorm) CrearDetalle(v *DetalleComida) error   { return r.DB.Create(v).Error }
+func (r *RepositorioGorm) GuardarDetalle(v *DetalleComida) error { return r.DB.Save(v).Error }
+func (r *RepositorioGorm) BorrarDetalle(id uint) (int64, error) {
+	res := r.DB.Delete(&DetalleComida{}, id)
+	return res.RowsAffected, res.Error
 }
 func (r *RepositorioGorm) ListarConsumos(id *uint) ([]Consumo, error) {
 	var v []Consumo

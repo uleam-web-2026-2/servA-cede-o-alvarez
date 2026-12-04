@@ -25,7 +25,7 @@ const columnas: Columna<ActividadFisica>[] = [
 export function Actividades() {
   const queryClient = useQueryClient();
   const { mostrar } = useToasts();
-  const actividades = useQuery({ queryKey: claves.actividades, queryFn: listarActividades });
+  const actividades = useQuery({ queryKey: claves.actividades(), queryFn: () => listarActividades() });
 
   const { register, handleSubmit, formState, reset } = useForm<ValoresActividad>({
     resolver: zodResolver(esquemaActividad),
@@ -36,7 +36,7 @@ export function Actividades() {
     mutationFn: (valores: ValoresActividad) =>
       crearActividad({ tipo: valores.tipo, duracion_min: valores.duracion_min, fecha_hora: campoAIso(valores.fecha_hora) }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: claves.actividades });
+      void queryClient.invalidateQueries({ queryKey: claves.actividades() });
       reset({ tipo: '', fecha_hora: ahoraParaCampo() });
       mostrar({ tipo: 'exito', titulo: 'Actividad registrada' });
     },

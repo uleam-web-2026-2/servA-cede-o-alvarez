@@ -27,9 +27,9 @@ export function PanelCliente() {
   const sesion = useSesionActiva();
   const { recientes } = useAvisos();
   const planes = useQuery({ queryKey: claves.planesAlimenticios, queryFn: listarPlanesAlimenticios });
-  const objetivos = useQuery({ queryKey: claves.objetivos, queryFn: listarObjetivos });
-  const pesos = useQuery({ queryKey: claves.pesos, queryFn: listarPesos });
-  const actividades = useQuery({ queryKey: claves.actividades, queryFn: listarActividades });
+  const objetivos = useQuery({ queryKey: claves.objetivos(), queryFn: () => listarObjetivos() });
+  const pesos = useQuery({ queryKey: claves.pesos(), queryFn: () => listarPesos() });
+  const actividades = useQuery({ queryKey: claves.actividades(), queryFn: () => listarActividades() });
 
   return (
     <div className="pagina">

@@ -86,6 +86,13 @@ Todas las respuestas usan una de estas formas:
 | GET, POST | `/consumos` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
 | GET, POST | `/actividades-fisicas` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
 | GET, POST | `/registros-peso` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
+| GET | `/mi-perfil` | 200 perfil autenticado | 401 - 404 - 500 |
+| GET | `/salud` | 200 API disponible | 404 - 503 |
+| POST, PUT | `/objetivos`, `/objetivos/{id}` | 201/200 objetivo; solo nutricionista | 400 - 401 - 403 - 404 - 422 |
+| POST | `/planes-alimenticios/{id}/comidas` | 201 comida; solo nutricionista | 400 - 401 - 403 - 404 - 422 |
+| PUT, DELETE | `/comidas/{id}` | 200 comida; solo nutricionista | 400 - 401 - 403 - 404 - 422 |
+| POST | `/comidas/{id}/detalles` | 201 detalle; solo nutricionista | 400 - 401 - 403 - 404 - 422 |
+| PUT, DELETE | `/detalles-comida/{id}` | 200 detalle; solo nutricionista | 400 - 401 - 403 - 404 - 422 |
 | GET | `/explotar` | - | 500 `error_interno` |
 | * | ruta inexistente | - | 404 `ruta_inexistente` |
 | * | metodo no soportado | - | 405 `metodo_no_permitido` |

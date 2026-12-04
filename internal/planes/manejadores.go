@@ -118,6 +118,10 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
+		if conSesion && actual.Rol != sesion.RolNutricionista {
+			respuesta.Error(w, http.StatusForbidden, "prohibido", "solo un nutricionista puede registrar un plan para otra persona")
+			return
+		}
 		// Quien registra un plan para otra persona (el nutricionista) indica el
 		// perfil del cliente dueño; la ficha histórica es opcional.
 		if entrada.UsuarioClienteID == 0 ||

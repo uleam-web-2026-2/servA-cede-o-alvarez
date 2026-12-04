@@ -21,7 +21,7 @@ import { CabeceraPagina } from '../Cabecera';
 export function Consumos() {
   const queryClient = useQueryClient();
   const { mostrar } = useToasts();
-  const consumos = useQuery({ queryKey: claves.consumos, queryFn: listarConsumos });
+  const consumos = useQuery({ queryKey: claves.consumos(), queryFn: () => listarConsumos() });
   const alimentos = useQuery({ queryKey: claves.alimentos, queryFn: listarAlimentos, staleTime: 10 * 60_000 });
 
   const { register, handleSubmit, formState, reset } = useForm<ValoresConsumo>({
@@ -33,7 +33,7 @@ export function Consumos() {
     mutationFn: (valores: ValoresConsumo) =>
       crearConsumo({ alimento_id: valores.alimento_id, cantidad_g: valores.cantidad_g, registrado: campoAIso(valores.registrado) }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: claves.consumos });
+      void queryClient.invalidateQueries({ queryKey: claves.consumos() });
       reset({ registrado: ahoraParaCampo() });
       mostrar({ tipo: 'exito', titulo: 'Consumo registrado' });
     },

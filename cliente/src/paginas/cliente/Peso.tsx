@@ -25,7 +25,7 @@ const columnas: Columna<RegistroPeso>[] = [
 export function Peso() {
   const queryClient = useQueryClient();
   const { mostrar } = useToasts();
-  const pesos = useQuery({ queryKey: claves.pesos, queryFn: listarPesos });
+  const pesos = useQuery({ queryKey: claves.pesos(), queryFn: () => listarPesos() });
 
   const { register, handleSubmit, formState, reset } = useForm<ValoresPeso>({
     resolver: zodResolver(esquemaPeso),
@@ -35,7 +35,7 @@ export function Peso() {
   const guardar = useMutation({
     mutationFn: (valores: ValoresPeso) => crearPeso({ peso_kg: valores.peso_kg, registrado: campoAIso(valores.registrado) }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: claves.pesos });
+      void queryClient.invalidateQueries({ queryKey: claves.pesos() });
       reset({ registrado: ahoraParaCampo() });
       mostrar({ tipo: 'exito', titulo: 'Peso registrado' });
     },
