@@ -81,7 +81,7 @@ Todas las respuestas usan una de estas formas:
 | GET | `/objetivos` | 200 objetivos permitidos | 401 - 500 |
 | GET | `/alimentos` | 200 catálogo nutricional | 401 - 500 |
 | GET | `/planes-alimenticios` | 200 planes permitidos | 401 - 500 |
-| GET | `/planes/{id}/comidas` | 200 comidas del plan | 400 - 401 - 403 - 404 - 500 |
+| GET | `/planes-alimenticios/{id}/comidas` | 200 comidas del plan | 400 - 401 - 403 - 404 - 500 |
 | GET | `/comidas/{id}/detalles` | 200 alimentos y cantidades | 400 - 401 - 403 - 404 - 500 |
 | GET, POST | `/consumos` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
 | GET, POST | `/actividades-fisicas` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |

@@ -22,7 +22,7 @@ func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
 	a.Get("/objetivos", m.objetivos)
 	a.Get("/alimentos", m.alimentos)
 	a.Get("/planes-alimenticios", m.planes)
-	a.Get("/planes/{id}/comidas", m.comidas)
+	a.Get("/planes-alimenticios/{id}/comidas", m.comidas)
 	a.Get("/comidas/{id}/detalles", m.detalles)
 	a.Get("/consumos", m.consumos)
 	a.Post("/consumos", m.crearConsumo)

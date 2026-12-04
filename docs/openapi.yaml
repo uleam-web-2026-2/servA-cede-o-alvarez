@@ -74,6 +74,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PlanNuevo'
+            example:
+              ClienteID: 1
+              Nombre: Plan semanal bajo en calorías
+              CaloriasDiarias: 1600
       responses:
         '201':
           description: Plan creado
@@ -289,7 +293,7 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/PlanAlimenticio'}
         '401': {$ref: '#/components/responses/Error401'}
-  /planes/{id}/comidas:
+  /planes-alimenticios/{id}/comidas:
     parameters:
       - name: id
         in: path
@@ -366,6 +370,10 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/ConsumoNuevo'}
+            example:
+              alimento_id: 1
+              cantidad_g: 60
+              registrado: '2026-12-01T08:15:00-05:00'
       responses:
         '201':
           description: Consumo creado
@@ -407,6 +415,10 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/ActividadFisicaNueva'}
+            example:
+              tipo: Caminata
+              duracion_min: 35
+              fecha_hora: '2026-12-01T17:00:00-05:00'
       responses:
         '201':
           description: Actividad creada
@@ -448,6 +460,9 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/RegistroPesoNuevo'}
+            example:
+              peso_kg: 72.4
+              registrado: '2026-12-01T07:30:00-05:00'
       responses:
         '201':
           description: Medición creada

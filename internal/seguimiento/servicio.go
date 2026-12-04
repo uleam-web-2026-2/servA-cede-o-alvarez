@@ -20,11 +20,22 @@ func NuevoServicio(repo Repositorio) *Servicio { return &Servicio{repo: repo} }
 func (s *Servicio) usuarioActual(actual sesion.Sesion) (Usuario, error) {
 	return s.repo.UsuarioPorCuenta(actual.Nombre)
 }
-func filtroUsuario(actual sesion.Sesion, u Usuario) *uint {
+
+// alcance dice qué registros puede listar la sesión: nil para el nutricionista
+// (ve todos, sin necesitar perfil) o el id del perfil del cliente. hay=false
+// cuando el cliente todavía no tiene perfil: no tiene registros que ver.
+func (s *Servicio) alcance(actual sesion.Sesion) (filtro *uint, hay bool, err error) {
 	if actual.Rol == sesion.RolNutricionista {
-		return nil
+		return nil, true, nil
 	}
-	return &u.ID
+	u, err := s.usuarioActual(actual)
+	if errors.Is(err, ErrNoExiste) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return &u.ID, true, nil
 }
 func (s *Servicio) Usuarios(actual sesion.Sesion) ([]Usuario, error) {
 	if actual.Rol != sesion.RolNutricionista {
@@ -33,19 +44,19 @@ func (s *Servicio) Usuarios(actual sesion.Sesion) ([]Usuario, error) {
 	return s.repo.ListarUsuarios()
 }
 func (s *Servicio) Objetivos(actual sesion.Sesion) ([]Objetivo, error) {
-	u, err := s.usuarioActual(actual)
-	if err != nil {
-		return nil, err
+	f, hay, err := s.alcance(actual)
+	if err != nil || !hay {
+		return []Objetivo{}, err
 	}
-	return s.repo.ListarObjetivos(filtroUsuario(actual, u))
+	return s.repo.ListarObjetivos(f)
 }
 func (s *Servicio) Alimentos() ([]Alimento, error) { return s.repo.ListarAlimentos() }
 func (s *Servicio) Planes(actual sesion.Sesion) ([]PlanAlimenticio, error) {
-	u, err := s.usuarioActual(actual)
-	if err != nil {
-		return nil, err
+	f, hay, err := s.alcance(actual)
+	if err != nil || !hay {
+		return []PlanAlimenticio{}, err
 	}
-	return s.repo.ListarPlanes(filtroUsuario(actual, u))
+	return s.repo.ListarPlanes(f)
 }
 func (s *Servicio) puedeVerPlan(actual sesion.Sesion, planID uint) error {
 	if actual.Rol == sesion.RolNutricionista {
@@ -82,11 +93,11 @@ func (s *Servicio) Detalles(actual sesion.Sesion, comidaID uint) ([]DetalleComid
 	return s.repo.ListarDetalles(comidaID)
 }
 func (s *Servicio) Consumos(actual sesion.Sesion) ([]Consumo, error) {
-	u, err := s.usuarioActual(actual)
-	if err != nil {
-		return nil, err
+	f, hay, err := s.alcance(actual)
+	if err != nil || !hay {
+		return []Consumo{}, err
 	}
-	return s.repo.ListarConsumos(filtroUsuario(actual, u))
+	return s.repo.ListarConsumos(f)
 }
 func (s *Servicio) CrearConsumo(actual sesion.Sesion, alimentoID uint, cantidad float64, registrado time.Time) (Consumo, error) {
 	if actual.Rol != sesion.RolCliente {
@@ -103,11 +114,11 @@ func (s *Servicio) CrearConsumo(actual sesion.Sesion, alimentoID uint, cantidad 
 	return v, s.repo.CrearConsumo(&v)
 }
 func (s *Servicio) Actividades(actual sesion.Sesion) ([]ActividadFisica, error) {
-	u, err := s.usuarioActual(actual)
-	if err != nil {
-		return nil, err
+	f, hay, err := s.alcance(actual)
+	if err != nil || !hay {
+		return []ActividadFisica{}, err
 	}
-	return s.repo.ListarActividades(filtroUsuario(actual, u))
+	return s.repo.ListarActividades(f)
 }
 func (s *Servicio) CrearActividad(actual sesion.Sesion, tipo string, duracion int, fecha time.Time) (ActividadFisica, error) {
 	if actual.Rol != sesion.RolCliente {
@@ -125,11 +136,11 @@ func (s *Servicio) CrearActividad(actual sesion.Sesion, tipo string, duracion in
 	return v, s.repo.CrearActividad(&v)
 }
 func (s *Servicio) Pesos(actual sesion.Sesion) ([]RegistroPeso, error) {
-	u, err := s.usuarioActual(actual)
-	if err != nil {
-		return nil, err
+	f, hay, err := s.alcance(actual)
+	if err != nil || !hay {
+		return []RegistroPeso{}, err
 	}
-	return s.repo.ListarPesos(filtroUsuario(actual, u))
+	return s.repo.ListarPesos(f)
 }
 func (s *Servicio) CrearPeso(actual sesion.Sesion, peso float64, registrado time.Time) (RegistroPeso, error) {
 	if actual.Rol != sesion.RolCliente {

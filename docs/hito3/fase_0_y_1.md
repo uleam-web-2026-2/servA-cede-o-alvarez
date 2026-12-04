@@ -34,7 +34,7 @@ El flujo histórico de solicitudes continúa en `/planes`; `/planes-alimenticios
 | `GET` | `/objetivos` | Cliente: propios; nutricionista: todos |
 | `GET` | `/alimentos` | Usuario autenticado |
 | `GET` | `/planes-alimenticios` | Cliente: propios; nutricionista: todos |
-| `GET` | `/planes/{id}/comidas` | Dueño o nutricionista |
+| `GET` | `/planes-alimenticios/{id}/comidas` | Dueño o nutricionista |
 | `GET` | `/comidas/{id}/detalles` | Dueño o nutricionista |
 | `GET` | `/consumos` | Cliente: propios; nutricionista: todos |
 | `POST` | `/consumos` | Solo cliente; dueño tomado del JWT |

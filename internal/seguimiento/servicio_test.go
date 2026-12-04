@@ -10,12 +10,21 @@ import (
 
 type repositorioFalso struct {
 	usuario        Usuario
+	sinPerfil      bool
+	plan           *PlanAlimenticio
+	pidioPerfil    bool
 	filtroPlanes   *uint
 	consumoCreado  Consumo
 	alimentoExiste bool
 }
 
-func (r *repositorioFalso) UsuarioPorCuenta(string) (Usuario, error)  { return r.usuario, nil }
+func (r *repositorioFalso) UsuarioPorCuenta(string) (Usuario, error) {
+	r.pidioPerfil = true
+	if r.sinPerfil {
+		return Usuario{}, ErrNoExiste
+	}
+	return r.usuario, nil
+}
 func (r *repositorioFalso) ListarUsuarios() ([]Usuario, error)        { return []Usuario{r.usuario}, nil }
 func (r *repositorioFalso) ListarObjetivos(*uint) ([]Objetivo, error) { return nil, nil }
 func (r *repositorioFalso) ListarAlimentos() ([]Alimento, error)      { return nil, nil }
@@ -25,6 +34,9 @@ func (r *repositorioFalso) ListarPlanes(id *uint) ([]PlanAlimenticio, error) {
 	return nil, nil
 }
 func (r *repositorioFalso) BuscarPlan(uint) (PlanAlimenticio, error) {
+	if r.plan != nil {
+		return *r.plan, nil
+	}
 	return PlanAlimenticio{}, ErrNoExiste
 }
 func (r *repositorioFalso) ListarComidas(uint) ([]Comida, error)         { return nil, nil }
@@ -91,5 +103,33 @@ func TestRechazaPesoFueraDeRango(t *testing.T) {
 	_, err := s.CrearPeso(sesion.Sesion{Rol: sesion.RolCliente}, 10, time.Now().Add(-time.Minute))
 	if !errors.Is(err, ErrDatosInvalidos) {
 		t.Fatalf("error=%v; se esperaba ErrDatosInvalidos", err)
+	}
+}
+
+func TestClienteNoVeComidasDeUnPlanAjeno(t *testing.T) {
+	repo := &repositorioFalso{usuario: Usuario{ID: 7}, plan: &PlanAlimenticio{ID: 4, ClienteID: 8}}
+	s := NuevoServicio(repo)
+	_, err := s.Comidas(sesion.Sesion{Nombre: "cliente_demo", Rol: sesion.RolCliente}, 4)
+	if !errors.Is(err, ErrProhibido) {
+		t.Fatalf("error=%v; se esperaba ErrProhibido", err)
+	}
+}
+
+func TestNutricionistaListaSinNecesitarPerfil(t *testing.T) {
+	repo := &repositorioFalso{sinPerfil: true}
+	s := NuevoServicio(repo)
+	if _, err := s.Consumos(sesion.Sesion{Nombre: "nutricionista_demo", Rol: sesion.RolNutricionista}); err != nil {
+		t.Fatalf("error=%v; el nutricionista no necesita perfil para listar", err)
+	}
+	if repo.pidioPerfil {
+		t.Fatal("se buscó el perfil del nutricionista sin necesitarlo")
+	}
+}
+
+func TestClienteSinPerfilVeListaVacia(t *testing.T) {
+	s := NuevoServicio(&repositorioFalso{sinPerfil: true})
+	v, err := s.Pesos(sesion.Sesion{Nombre: "cliente_nuevo", Rol: sesion.RolCliente})
+	if err != nil || v == nil || len(v) != 0 {
+		t.Fatalf("pesos=%v error=%v; se esperaba una lista vacía sin error", v, err)
 	}
 }
