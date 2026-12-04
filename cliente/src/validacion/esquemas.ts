@@ -105,6 +105,12 @@ export const esquemaPeso = z.object({
 });
 export type ValoresPeso = z.infer<typeof esquemaPeso>;
 
+export const esquemaPago = z.object({
+  tarjeta: z.string().trim().min(1, 'Escribe una tarjeta de prueba.').max(32, 'La tarjeta no es válida.'),
+  cupon: z.string().trim().max(40, 'El cupón no es válido.'),
+});
+export type ValoresPago = z.infer<typeof esquemaPago>;
+
 /** Para inputs numéricos con React Hook Form: vacío pasa a NaN y Zod muestra el mensaje. */
 export const comoNumero = (valor: unknown): number => {
   if (valor === '' || valor === null || valor === undefined) return Number.NaN;

@@ -1,0 +1,80 @@
+package pagos
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
+)
+
+type Manejador struct{ Servicio *Servicio }
+
+func NuevoManejador(s *Servicio) *Manejador { return &Manejador{Servicio: s} }
+
+func (m *Manejador) Rutas(r chi.Router, tokens *sesion.Tokens) {
+	a := r.With(tokens.Autenticar)
+	a.Post("/planes/{id}/pago", m.pagar)
+	a.Get("/planes/{id}/pago", m.ver)
+}
+
+func (m *Manejador) pagar(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseUint(chi.URLParam(r, "id"), 10, 32)
+	if err != nil || id == 0 {
+		respuesta.Error(w, http.StatusBadRequest, "id_invalido", "el id debe ser positivo")
+		return
+	}
+	var p PagoNuevo
+	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+		respuesta.Error(w, http.StatusBadRequest, "json_invalido", "el cuerpo no es JSON válido")
+		return
+	}
+	s, ok := sesion.De(r)
+	if !ok {
+		respuesta.Error(w, http.StatusUnauthorized, "sin_sesion", "inicie sesión")
+		return
+	}
+	v, err := m.Servicio.Pagar(r.Context(), uint(id), s.Nombre, p.Tarjeta, p.Cupon)
+	if err != nil {
+		m.error(w, err)
+		return
+	}
+	respuesta.Exito(w, http.StatusAccepted, v)
+}
+
+func (m *Manejador) ver(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseUint(chi.URLParam(r, "id"), 10, 32)
+	if err != nil || id == 0 {
+		respuesta.Error(w, http.StatusBadRequest, "id_invalido", "el id debe ser positivo")
+		return
+	}
+	s, ok := sesion.De(r)
+	if !ok {
+		respuesta.Error(w, http.StatusUnauthorized, "sin_sesion", "inicie sesión")
+		return
+	}
+	v, err := m.Servicio.Ver(r.Context(), uint(id), s.Nombre)
+	if err != nil {
+		m.error(w, err)
+		return
+	}
+	respuesta.Exito(w, http.StatusOK, v)
+}
+
+func (m *Manejador) error(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, ErrNoEsDueno):
+		respuesta.Error(w, http.StatusForbidden, "prohibido", err.Error())
+	case errors.Is(err, ErrPagoEnCurso):
+		respuesta.Error(w, http.StatusConflict, "pago_en_curso", err.Error())
+	case errors.Is(err, ErrNoSePuedePagar):
+		respuesta.Error(w, http.StatusUnprocessableEntity, "pago_no_permitido", err.Error())
+	case errors.Is(err, ErrNoPago):
+		respuesta.Error(w, http.StatusNotFound, "no_encontrado", err.Error())
+	default:
+		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo completar el pago")
+	}
+}

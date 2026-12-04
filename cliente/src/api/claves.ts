@@ -5,6 +5,7 @@ export const claves = {
   planes: (estado?: EstadoPlan) => ['planes', estado ?? 'todos'] as const,
   todosLosPlanes: ['planes'] as const,
   plan: (id: number) => ['plan', id] as const,
+  pago: (id: number) => ['pago', id] as const,
   planesAlimenticios: ['planes-alimenticios'] as const,
   comidas: (planId: number) => ['comidas', planId] as const,
   detalles: (comidaId: number) => ['detalles-comida', comidaId] as const,

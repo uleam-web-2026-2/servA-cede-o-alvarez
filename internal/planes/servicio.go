@@ -143,6 +143,9 @@ func (s *ServicioPlan) CambiarEstado(id uint, nuevoEstado string) (Plan, error) 
 // CambiarEstadoComo asigna el plan al perfil del nutricionista que realiza la
 // transición. La variante sin cuenta se conserva para pruebas y uso interno.
 func (s *ServicioPlan) CambiarEstadoComo(id uint, nuevoEstado, cuentaNutricionista string) (Plan, error) {
+	if nuevoEstado == "pagada" {
+		return Plan{}, fmt.Errorf("transicion_no_permitida: pagada solo puede asignarse por un pago aprobado")
+	}
 	if _, existe := siguientes[nuevoEstado]; !existe {
 		return Plan{}, fmt.Errorf("estado_no_permitido")
 	}
@@ -171,6 +174,29 @@ func (s *ServicioPlan) CambiarEstadoComo(id uint, nuevoEstado, cuentaNutricionis
 	// Se le avisa solo al dueño del plan, y a nadie más.
 	if s.avisos != nil && plan.Dueno != "" {
 		s.avisos.Enviar(plan.Dueno, Aviso{Tipo: "estado_cambiado", ID: plan.ID, Estado: plan.Estado})
+	}
+	return plan, nil
+}
+
+// AplicarPagoAprobado es la única operación que puede llevar un plan a pagada.
+// La llamada la realiza el consumidor de cobro_resuelto, no HTTP.
+func (s *ServicioPlan) AplicarPagoAprobado(id uint) (Plan, error) {
+	plan, err := s.repo.Buscar(id)
+	if err != nil {
+		return Plan{}, err
+	}
+	if plan.Estado == "pagada" {
+		return plan, nil
+	}
+	if !puedePasar(plan.Estado, "pagada") {
+		return Plan{}, fmt.Errorf("transicion_no_permitida: de %s a pagada", plan.Estado)
+	}
+	plan.Estado = "pagada"
+	if err := s.repo.Guardar(&plan); err != nil {
+		return Plan{}, err
+	}
+	if s.avisos != nil && plan.Dueno != "" {
+		s.avisos.Enviar(plan.Dueno, Aviso{Tipo: "pago_aprobado", ID: plan.ID, Estado: plan.Estado})
 	}
 	return plan, nil
 }

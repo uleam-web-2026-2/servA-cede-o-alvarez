@@ -10,6 +10,7 @@ services:
       - ./db/migraciones/014_modelo_completo.sql:/docker-entrypoint-initdb.d/002_modelo_completo.sql:ro
       - ./db/migraciones/015_unificar_planes.sql:/docker-entrypoint-initdb.d/003_unificar_planes.sql:ro
       - ./db/migraciones/016_cliente_id_opcional.sql:/docker-entrypoint-initdb.d/004_cliente_id_opcional.sql:ro
+      - ./db/migraciones/017_pagos.sql:/docker-entrypoint-initdb.d/005_pagos.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d deficit_calorico"]
       interval: 5s
@@ -27,6 +28,7 @@ services:
       - ./db/migraciones/014_modelo_completo.sql:/migraciones/014_modelo_completo.sql:ro
       - ./db/migraciones/015_unificar_planes.sql:/migraciones/015_unificar_planes.sql:ro
       - ./db/migraciones/016_cliente_id_opcional.sql:/migraciones/016_cliente_id_opcional.sql:ro
+      - ./db/migraciones/017_pagos.sql:/migraciones/017_pagos.sql:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
@@ -35,11 +37,15 @@ services:
         -f /migraciones/014_modelo_completo.sql
         -f /migraciones/015_unificar_planes.sql
         -f /migraciones/016_cliente_id_opcional.sql
+        -f /migraciones/017_pagos.sql
         -c "SELECT 1 FROM pg_roles WHERE rolname = '$${API_DB_USER}'" | grep -q 1 || PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "CREATE ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         && PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "ALTER ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         -c "GRANT CONNECT ON DATABASE $${POSTGRES_DB} TO $${API_DB_USER};"
         -c "GRANT USAGE ON SCHEMA public TO $${API_DB_USER};"
         -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $${API_DB_USER};"
+        -c "GRANT USAGE ON SCHEMA cola TO $${API_DB_USER};"
+        -c "GRANT SELECT, INSERT, UPDATE ON cola.mensajes TO $${API_DB_USER};"
+        -c "GRANT USAGE, SELECT ON SEQUENCE cola.mensajes_id_seq TO $${API_DB_USER};"
         -c "GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO $${API_DB_USER};"
 
   api:
@@ -57,5 +63,46 @@ services:
     ports:
       - "${PUERTO:-8080}:${PUERTO:-8080}"
 
+  pagos-db:
+    image: postgres:18
+    profiles: ["pagos"]
+    env_file:
+      - .env.compose
+    environment:
+      POSTGRES_DB: pagos
+    volumes:
+      - pagos-postgres-data:/var/lib/postgresql
+
+  pagos-cola-init:
+    image: postgres:18
+    profiles: ["pagos"]
+    env_file:
+      - .env.compose
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        if ! PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'pagos_cola'" | grep -q 1;
+        then PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "CREATE ROLE pagos_cola LOGIN PASSWORD '$${CLAVE_COLA}';"; fi
+        && PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "GRANT USAGE ON SCHEMA cola TO pagos_cola; GRANT SELECT, INSERT, UPDATE ON cola.mensajes TO pagos_cola; GRANT USAGE, SELECT ON SEQUENCE cola.mensajes_id_seq TO pagos_cola;"
+
+  pagos:
+    build: ./pagos
+    profiles: ["pagos"]
+    env_file:
+      - .env.compose
+    environment:
+      PORT: "8091"
+    depends_on:
+      pagos-db:
+        condition: service_started
+      pagos-cola-init:
+        condition: service_completed_successfully
+    ports:
+      - "8091:8091"
+
 volumes:
   deficit-postgres-data:
+  pagos-postgres-data:

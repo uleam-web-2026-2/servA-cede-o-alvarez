@@ -1,0 +1,10 @@
+﻿{
+    "id":  8,
+    "plan_id":  18,
+    "monto":  3000,
+    "cupon":  "BIENVENIDA10",
+    "estado":  "pendiente",
+    "monto_cobrado":  0,
+    "motivo":  "",
+    "creado":  "2026-12-04T22:08:32.281577Z"
+}

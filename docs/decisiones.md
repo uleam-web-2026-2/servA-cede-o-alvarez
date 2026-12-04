@@ -231,3 +231,17 @@ El usuario limitado evita que una inyección pueda borrar tablas, crear roles o 
 **Dónde se decide qué rol se entera: en `Avisos`, no en el servicio.** Cuando se crea un plan, `ServicioPlan.Crear` (`internal/planes/servicio.go`), después de guardarlo, llama `AvisarAdministracion(Aviso{Tipo: "plan_nuevo", ID, Estado}, plan.Dueno)`. El servicio solo sabe que un plan nuevo se avisa a quienes lo administran, menos a quien lo creó; no sabe de WebSocket ni qué rol es ese. El rol se le da a `Avisos` en `main.go` con `transporte.NuevosAvisos(tokens, origenFront, sesion.RolNutricionista)`, y `AvisarAdministracion` filtra en el servidor: solo escribe en las conexiones con ese rol y salta las de `excepto`. Así la regla del servicio y sus pruebas con el avisador falso no cambian si mañana otro rol administra los planes. Además, ningún cliente recibe un aviso que luego tenga que descartar.
 
 **Si a alguien le cambian el rol con la conexión abierta.** El rol queda fijo en el mapa desde que se abrió la conexión, y además viaja en el token, que sigue valiendo hasta una hora con el rol viejo. Si un `nutricionista_demo` pasara a ser cliente, seguiría recibiendo los avisos de planes nuevos hasta cerrar la conexión y volver a iniciar sesión. Hoy los roles solo se asignan en `Sembrar` (`internal/sesion/usuarios.go`) y no hay una ruta para cambiarlos. Si la agregamos, tendría que cerrar las conexiones de esa cuenta en `Avisos` y acortar la vida del token.
+
+## Hito 3 · pagos como microservicio
+
+### D5 · Cola de pendientes en la base de la API
+
+Elegimos una tabla `cola.mensajes` en lugar de una llamada HTTP directa o un broker externo. La API guarda `solicitudes_pago` y el mensaje `cobro_pedido` dentro de una misma transacción; por eso puede responder `202` aunque `pagos` esté detenido. El consumidor marca el mensaje como procesado únicamente después de atenderlo correctamente y usa `FOR UPDATE SKIP LOCKED` para que dos copias no tomen el mismo mensaje al mismo tiempo.
+
+### D6 · Idempotencia del cobro
+
+Cada solicitud genera una clave aleatoria. La clave es `UNIQUE` en `solicitudes_pago` y `PRIMARY KEY` en `pagos.cobros`. Si el mensaje llega dos veces, `pagos` devuelve el resultado ya registrado y no vuelve a llamar a la pasarela simulada. `TestMismoPagoDosVecesSeCobraUnaVez` verifica esta regla.
+
+### D7 · Separación de bases
+
+`pagos/` es un módulo independiente con su propio `go.mod`, imagen y base. La API nunca consulta tablas de pagos; solo comparte la cola mediante `COLA_URL`. `pagos` guarda únicamente los últimos cuatro dígitos de la tarjeta y las claves permanecen en variables de entorno.

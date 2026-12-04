@@ -1,0 +1,6 @@
+﻿
+StatusCode Content                                                                                                     
+---------- -------                                                                                                     
+       202 {"ok":true,"datos":{"id":7,"plan_id":17,"monto":3000,"cupon":"BIENVENIDA10","estado":"pendiente","monto_c...
+
+

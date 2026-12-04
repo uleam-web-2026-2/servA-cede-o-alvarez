@@ -63,6 +63,7 @@ export const ETIQUETA_ESTADO: Record<EstadoPlan, string> = {
   solicitado: 'Solicitado',
   en_revision: 'En revisión',
   activo: 'Activo',
+  pagada: 'Pagada',
   finalizado: 'Finalizado',
 };
 
@@ -70,6 +71,7 @@ export const DESCRIPCION_ESTADO: Record<EstadoPlan, string> = {
   solicitado: 'Tu solicitud llegó. Un nutricionista la revisará pronto.',
   en_revision: 'Un nutricionista está preparando tu plan.',
   activo: 'Tu plan está listo para seguirlo.',
+  pagada: 'El pago fue aprobado y el plan está habilitado.',
   finalizado: 'El plan terminó y queda en tu historial.',
 };
 
@@ -77,6 +79,7 @@ const SIGUIENTE: Record<EstadoPlan, EstadoPlan | null> = {
   solicitado: 'en_revision',
   en_revision: 'activo',
   activo: 'finalizado',
+  pagada: 'finalizado',
   finalizado: null,
 };
 

@@ -1,9 +1,14 @@
 package main
 
 import (
+	"context"
+	"database/sql"
+	"encoding/json"
 	"flag"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -14,8 +19,10 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/almacen"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/cola"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config"
 	appmiddleware "github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/pagos"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/seguimiento"
@@ -28,6 +35,7 @@ import (
 const origenFront = "http://localhost:5173"
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	reset := flag.Bool("reset", false, "borra las tablas y arranca con la base vacia")
 	flag.Parse()
 
@@ -55,6 +63,9 @@ func main() {
 			log.Fatal(err)
 		}
 		if err := db.AutoMigrate(seguimiento.Modelos()...); err != nil {
+			log.Fatal(err)
+		}
+		if err := db.AutoMigrate(&pagos.SolicitudPago{}); err != nil {
 			log.Fatal(err)
 		}
 	}
@@ -120,10 +131,22 @@ func main() {
 	avisos := transporte.NuevosAvisos(tokens, origenFront, sesion.RolNutricionista)
 	servicioPlanes.AvisarCon(avisos)
 	planes.NuevoManejador(servicioPlanes).Rutas(r, tokens)
+	repoPagos := &almacen.PagosGorm{DB: db}
+	servicioPagos := pagos.NuevoServicio(repoPagos, servicioPlanes)
+	servicioPagos.AvisarCon(avisos)
+	pagos.NuevoManejador(servicioPagos).Rutas(r, tokens)
 	repoSeguimiento := &seguimiento.RepositorioGorm{DB: db}
 	servicioSeguimiento := seguimiento.NuevoServicio(repoSeguimiento)
 	seguimiento.NuevoManejador(servicioSeguimiento).Rutas(r, tokens)
 	r.Get("/ws", avisos.Conectar) // fuera del guardia: el token va en la dirección
+	go cola.Escuchar(context.Background(), conexion, cola.TemaCobroResuelto, 2*time.Second,
+		func(ctx context.Context, _ *sql.Tx, cuerpo string) error {
+			var resultado pagos.CobroResuelto
+			if err := json.Unmarshal([]byte(cuerpo), &resultado); err != nil {
+				return nil
+			}
+			return servicioPagos.Resolver(ctx, resultado)
+		})
 
 	r.Get("/explotar", func(w http.ResponseWriter, r *http.Request) {
 		panic("ruta de prueba para recuperacion")

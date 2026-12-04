@@ -43,6 +43,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: claves.todosLosPlanes });
       void queryClient.invalidateQueries({ queryKey: claves.planesAlimenticios });
       void queryClient.invalidateQueries({ queryKey: claves.plan(aviso.id) });
+      void queryClient.invalidateQueries({ queryKey: claves.pago(aviso.id) });
 
       if (aviso.tipo === 'estado_cambiado') {
         void queryClient.invalidateQueries({ queryKey: claves.comidas(aviso.id) });
@@ -52,9 +53,13 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
             ? `Tu plan ${aviso.id} pasó a «${ETIQUETA_ESTADO[aviso.estado]}»`
             : `Tu plan ${aviso.id} cambió de estado`,
         });
-      } else if (aviso.tipo === 'plan_nuevo') {
-        mostrar({ tipo: 'info', titulo: `Llegó una nueva solicitud: plan ${aviso.id}` });
-      }
+		} else if (aviso.tipo === 'plan_nuevo') {
+			mostrar({ tipo: 'info', titulo: `Llegó una nueva solicitud: plan ${aviso.id}` });
+		} else if (aviso.tipo === 'pago_aprobado') {
+			mostrar({ tipo: 'exito', titulo: `El pago del plan ${aviso.id} fue aprobado` });
+		} else if (aviso.tipo === 'pago_rechazado') {
+			mostrar({ tipo: 'error', titulo: `El pago del plan ${aviso.id} fue rechazado` });
+		}
     },
     [queryClient, mostrar],
   );

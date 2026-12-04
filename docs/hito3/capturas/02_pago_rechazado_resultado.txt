@@ -1,0 +1,6 @@
+﻿
+datos                                                                                                                  
+-----                                                                                                                  
+@{id=6; plan_id=17; monto=3000; cupon=BIENVENIDA10; estado=rechazado; monto_cobrado=0; motivo=la tarjeta fue rechaza...
+
+

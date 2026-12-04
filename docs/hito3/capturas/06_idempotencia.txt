@@ -1,0 +1,5 @@
+﻿ total_filas | claves_distintas |    resultado    
+-------------+------------------+-----------------
+           8 |                8 | IDEMPOTENCIA_OK
+(1 row)
+

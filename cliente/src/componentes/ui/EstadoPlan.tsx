@@ -6,6 +6,7 @@ const ICONO = {
   solicitado: CircleDashed,
   en_revision: Clock3,
   activo: CircleCheck,
+  pagada: CircleCheck,
   finalizado: Archive,
 };
 

@@ -1,0 +1,90 @@
+name: Hito 3 · pruebas y seguridad
+
+on:
+  push:
+    branches: [pagos, hito3, main]
+  pull_request:
+    branches: [pagos, hito3, main]
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API Go
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: Probar API
+        run: go test ./...
+      - name: Revisar API
+        run: go vet ./...
+
+  pagos:
+    name: Microservicio pagos Go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pagos
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+          cache-dependency-path: pagos/go.sum
+      - name: Probar pagos e idempotencia
+        run: go test ./...
+      - name: Revisar pagos
+        run: go vet ./...
+
+  cliente:
+    name: Cliente web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cliente
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: cliente/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Revisar estilo
+        run: npm run lint
+      - name: Ejecutar pruebas
+        run: npm run test -- --run
+      - name: Construir cliente
+        run: npm run build
+
+  seguridad:
+    name: Vulnerabilidades Go
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: Instalar govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: Revisar API
+        run: govulncheck ./...
+      - name: Revisar pagos
+        working-directory: pagos
+        run: govulncheck ./...

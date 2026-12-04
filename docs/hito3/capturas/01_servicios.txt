@@ -1,0 +1,5 @@
+﻿NAME                              IMAGE                        COMMAND                  SERVICE    CREATED       STATUS                 PORTS
+serva-cede-o-alvarez-api-1        serva-cede-o-alvarez-api     "/servidor"              api        3 hours ago   Up 3 hours             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+serva-cede-o-alvarez-db-1         postgres:18                  "docker-entrypoint.sΓÇª"   db         4 hours ago   Up 4 hours (healthy)   5432/tcp
+serva-cede-o-alvarez-pagos-1      serva-cede-o-alvarez-pagos   "/pagos"                 pagos      3 hours ago   Up 3 hours             0.0.0.0:8091->8091/tcp, [::]:8091->8091/tcp
+serva-cede-o-alvarez-pagos-db-1   postgres:18                  "docker-entrypoint.sΓÇª"   pagos-db   4 hours ago   Up 4 hours             5432/tcp

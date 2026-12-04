@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { claves } from '../../api/claves';
 import { listarPlanesAlimenticios } from '../../api/planes';
 import { ComidasDelPlan } from '../../componentes/planes/ComidasDelPlan';
+import { PagoPlan } from '../../componentes/planes/PagoPlan';
 import { RecorridoEstado } from '../../componentes/planes/RecorridoEstado';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
 import { EstadoPlan } from '../../componentes/ui/EstadoPlan';
@@ -66,6 +67,7 @@ export function DetallePlanCliente() {
               <Tarjeta titulo="Comidas del plan">
                 <ComidasDelPlan planId={plan.id} />
               </Tarjeta>
+              {plan.estado === 'activo' && <PagoPlan planId={plan.id} />}
             </>
           );
         }}

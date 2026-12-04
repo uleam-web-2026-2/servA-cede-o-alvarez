@@ -1,0 +1,17 @@
+﻿PAGO:
+{
+    "id":  8,
+    "plan_id":  18,
+    "monto":  3000,
+    "cupon":  "BIENVENIDA10",
+    "estado":  "aprobado",
+    "monto_cobrado":  2700,
+    "motivo":  "",
+    "creado":  "2026-12-04T22:08:32.281577Z"
+}
+PLAN:
+{
+    "ID":  18,
+    "Estado":  "pagada",
+    "Nombre":  "Evidencia resiliencia pagos"
+}

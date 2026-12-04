@@ -1,0 +1,6 @@
+﻿
+datos                                                                                                                  
+-----                                                                                                                  
+@{id=7; plan_id=17; monto=3000; cupon=BIENVENIDA10; estado=aprobado; monto_cobrado=2700; motivo=; creado=2026-12-04T...
+
+

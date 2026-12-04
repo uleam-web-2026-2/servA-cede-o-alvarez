@@ -7,6 +7,8 @@ import type {
   FichaCliente,
   NuevaComida,
   NuevoDetalleComida,
+  NuevoPago,
+  Pago,
   NuevoPlan,
   NuevoPlanParaCliente,
   Plan,
@@ -79,4 +81,12 @@ export function actualizarDetalleComida(id: number, detalle: NuevoDetalleComida)
 
 export function borrarDetalleComida(id: number): Promise<{ mensaje: string }> {
   return pedir<{ mensaje: string }>(`/detalles-comida/${id}`, { metodo: 'DELETE' });
+}
+
+export function pagarPlan(id: number, pago: NuevoPago): Promise<Pago> {
+  return pedir<Pago>(`/planes/${id}/pago`, { metodo: 'POST', cuerpo: pago });
+}
+
+export function verPagoPlan(id: number): Promise<Pago> {
+  return pedir<Pago>(`/planes/${id}/pago`);
 }

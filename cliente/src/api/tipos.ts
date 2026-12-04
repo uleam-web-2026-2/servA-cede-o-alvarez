@@ -4,7 +4,7 @@
 
 export type Rol = 'cliente' | 'nutricionista';
 
-export const ESTADOS_PLAN = ['solicitado', 'en_revision', 'activo', 'finalizado'] as const;
+export const ESTADOS_PLAN = ['solicitado', 'en_revision', 'activo', 'pagada', 'finalizado'] as const;
 export type EstadoPlan = (typeof ESTADOS_PLAN)[number];
 
 /** Respuesta de /planes y /planes/{id}. */
@@ -94,6 +94,22 @@ export interface DetalleComida {
 export interface NuevoDetalleComida {
   alimento_id: number;
   cantidad_g: number;
+}
+
+export interface Pago {
+  id: number;
+  plan_id: number;
+  monto: number;
+  cupon: string;
+  estado: 'pendiente' | 'aprobado' | 'rechazado';
+  monto_cobrado: number;
+  motivo: string;
+  creado: string;
+}
+
+export interface NuevoPago {
+  tarjeta: string;
+  cupon?: string;
 }
 
 export interface Usuario {

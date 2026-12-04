@@ -35,6 +35,7 @@ var estadosValidos = map[string]bool{
 	"solicitado":  true,
 	"en_revision": true,
 	"activo":      true,
+	"pagada":      true,
 	"finalizado":  true,
 }
 

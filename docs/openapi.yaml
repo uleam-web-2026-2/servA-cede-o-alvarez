@@ -147,6 +147,45 @@ paths:
           $ref: '#/components/responses/Error401'
         '404':
           $ref: '#/components/responses/Error404'
+  /planes/{id}/pago:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    post:
+      operationId: pagarPlan
+      summary: Solicita un pago de prueba para un plan activo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PagoNuevo'}
+            example: {tarjeta: '4242 4242 4242 4242', cupon: BIENVENIDA10}
+      responses:
+        '202':
+          description: Pago pendiente
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pago'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+    get:
+      operationId: verPagoPlan
+      summary: Consulta el último pago de un plan
+      responses:
+        '200':
+          description: Estado del pago
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pago'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
     patch:
       operationId: cambiarEstadoPlan
       summary: Cambia el estado de un plan; solo nutricionistas
@@ -853,7 +892,7 @@ components:
         error: {type: string}
     EstadoPlan:
       type: string
-      enum: [solicitado, en_revision, activo, finalizado]
+      enum: [solicitado, en_revision, activo, pagada, finalizado]
     Plan:
       type: object
       required: [ID, Nombre, CaloriasDiarias, Estado]
@@ -909,6 +948,25 @@ components:
           type: string
         CaloriasDiarias:
           type: integer
+    PagoNuevo:
+      type: object
+      additionalProperties: false
+      required: [tarjeta]
+      properties:
+        tarjeta: {type: string, description: Tarjeta de prueba, minLength: 1}
+        cupon: {type: string}
+    Pago:
+      type: object
+      required: [id, plan_id, monto, estado, monto_cobrado, motivo]
+      properties:
+        id: {type: integer, readOnly: true}
+        plan_id: {type: integer, readOnly: true}
+        monto: {type: integer, description: Centavos}
+        cupon: {type: string}
+        estado: {type: string, enum: [pendiente, aprobado, rechazado]}
+        monto_cobrado: {type: integer, description: Centavos}
+        motivo: {type: string}
+        creado: {type: string, format: date-time}
     Credenciales:
       type: object
       required: [usuario, clave]
@@ -940,6 +998,12 @@ components:
             mensaje:
               type: string
   responses:
+    Error409:
+      description: Ya existe un pago pendiente o aprobado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     Error400:
       description: Solicitud inválida
       content:

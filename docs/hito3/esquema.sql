@@ -1,3 +1,4 @@
+-- ===== db\migraciones\014_modelo_completo.sql =====
 CREATE TABLE IF NOT EXISTS usuarios (
     id bigserial PRIMARY KEY,
     cuenta_nombre text NOT NULL UNIQUE,
@@ -85,6 +86,7 @@ CREATE INDEX IF NOT EXISTS actividades_fisicas_usuario_id_idx ON actividades_fis
 CREATE INDEX IF NOT EXISTS registros_peso_usuario_id_idx ON registros_peso(usuario_id);
 
 
+-- ===== db\migraciones\015_unificar_planes.sql =====
 -- Unifica el flujo histÃ³rico de /planes y la vista completa de
 -- /planes-alimenticios en la tabla planes, sin perder filas ni comidas.
 
@@ -172,11 +174,65 @@ END $$;
 CREATE INDEX IF NOT EXISTS planes_usuario_cliente_id_idx ON planes(usuario_cliente_id);
 CREATE INDEX IF NOT EXISTS planes_nutricionista_id_idx ON planes(nutricionista_id);
 
--- 016_cliente_id_opcional.sql
--- Hito 3 · Un cliente solicita su plan sin ficha histórica.
--- planes.cliente_id apunta a la tabla «clientes» de los talleres. Cuando un
--- cliente solicita su propio plan, el dueño sale del token (dueno y
--- usuario_cliente_id), así que la ficha histórica pasa a ser opcional.
--- La clave foránea se conserva: si hay ficha, tiene que existir.
--- Es idempotente: se puede aplicar más de una vez.
+
+-- ===== db\migraciones\016_cliente_id_opcional.sql =====
+-- Hito 3 Â· Un cliente solicita su plan sin ficha histÃ³rica.
+-- planes.cliente_id apunta a la tabla Â«clientesÂ» de los talleres. Cuando un
+-- cliente solicita su propio plan, el dueÃ±o sale del token (dueno y
+-- usuario_cliente_id), asÃ­ que la ficha histÃ³rica pasa a ser opcional.
+-- La clave forÃ¡nea se conserva: si hay ficha, tiene que existir.
+-- Es idempotente: se puede aplicar mÃ¡s de una vez.
 ALTER TABLE planes ALTER COLUMN cliente_id DROP NOT NULL;
+
+
+-- ===== db\migraciones\017_pagos.sql =====
+CREATE SCHEMA IF NOT EXISTS cola;
+
+CREATE TABLE IF NOT EXISTS cola.mensajes (
+    id bigserial PRIMARY KEY,
+    tema text NOT NULL,
+    cuerpo text NOT NULL,
+    creado_en timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    procesado_en timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS mensajes_pendientes_idx
+    ON cola.mensajes (tema, id) WHERE procesado_en IS NULL;
+
+CREATE TABLE IF NOT EXISTS solicitudes_pago (
+    id bigserial PRIMARY KEY,
+    plan_id bigint NOT NULL REFERENCES planes(id),
+    clave text NOT NULL UNIQUE,
+    monto bigint NOT NULL CHECK (monto > 0),
+    cupon text NOT NULL DEFAULT '',
+    estado text NOT NULL CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+    monto_cobrado bigint NOT NULL DEFAULT 0,
+    motivo text NOT NULL DEFAULT '',
+    creado timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS solicitudes_pago_plan_id_idx ON solicitudes_pago(plan_id);
+
+
+-- ===== pagos\db\esquema.sql =====
+CREATE TABLE IF NOT EXISTS cobros (
+    clave text PRIMARY KEY,
+    plan_id bigint NOT NULL,
+    monto int NOT NULL CHECK (monto > 0),
+    cupon text NOT NULL DEFAULT '',
+    monto_cobrado int NOT NULL,
+    tarjeta_final text NOT NULL,
+    estado text NOT NULL CHECK (estado IN ('procesando', 'aprobado', 'rechazado')),
+    motivo text NOT NULL DEFAULT '',
+    creado_en timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS cupones (
+    codigo text PRIMARY KEY,
+    descuento int NOT NULL CHECK (descuento BETWEEN 0 AND 100),
+    activo boolean NOT NULL DEFAULT true
+);
+
+INSERT INTO cupones (codigo, descuento, activo)
+VALUES ('BIENVENIDA10', 10, true)
+ON CONFLICT (codigo) DO NOTHING;
