@@ -17,6 +17,23 @@ export async function iniciarSesion(usuario: string, clave: string): Promise<str
   return respuesta.token;
 }
 
+export interface DatosRegistro {
+  usuario: string;
+  clave: string;
+  nombre: string;
+  correo: string;
+  acepta_contacto: boolean;
+  /** Código de ?ref= y cuándo llegó la persona, si entró por un enlace de campaña. */
+  origen?: string;
+  llego_en?: string;
+}
+
+/** Crea una cuenta de cliente y devuelve su token para entrar enseguida. */
+export async function registrarCliente(datos: DatosRegistro): Promise<string> {
+  const respuesta = await pedir<{ token: string }>('/registro', { metodo: 'POST', cuerpo: datos, publica: true });
+  return respuesta.token;
+}
+
 function esRol(valor: unknown): valor is Rol {
   return valor === 'cliente' || valor === 'nutricionista';
 }

@@ -1,4 +1,53 @@
--- ===== db\migraciones\014_modelo_completo.sql =====
+-- Hito 3 · Esquema completo de NutriBalance.
+--
+-- Tres partes, en el orden en que se aplican:
+--   1. Base de la API (deficit_calorico): sus tablas y la cola de mensajes.
+--   2. Usuarios de la base con mínimo privilegio (los crea db-init en compose.yaml).
+--   3. Base propia de pagos (pagos): sus tablas. La API nunca las consulta y
+--      pagos nunca consulta las de la API; los dos solo comparten cola.mensajes.
+--
+-- Las tablas de pagos son cobros y cupones (parte 3). solicitudes_pago es de la
+-- API: guarda qué pidió el cliente y el resultado que pagos devolvió por la cola.
+-- La tabla de eventos del embudo es eventos_embudo (migración 019).
+-- Archivo generado a partir de db/init.sql, db/migraciones y pagos/db/esquema.sql.
+
+-- ######## 1. Base de la API ########
+
+-- ===== db/init.sql =====
+-- Esquema inicial creado por el usuario administrador de PostgreSQL.
+-- La API usa AUTO_MIGRATE=false y se conecta con el rol api_planes.
+
+CREATE TABLE IF NOT EXISTS clientes (
+    id bigserial PRIMARY KEY,
+    nombre text NOT NULL,
+    correo text NOT NULL,
+    objetivo_calorico bigint NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS planes (
+    id bigserial PRIMARY KEY,
+    cliente_id bigint NOT NULL REFERENCES clientes(id),
+    nombre text NOT NULL,
+    calorias_diarias bigint NOT NULL,
+    estado text NOT NULL,
+    dueno text NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS cuentas (
+    id bigserial PRIMARY KEY,
+    nombre text NOT NULL UNIQUE,
+    rol text NOT NULL,
+    clave_hash text NOT NULL
+);
+
+-- ===== db/migraciones/013_planes_dueno.sql =====
+-- Taller 13 · punto 1. Cada plan guarda el nombre de la cuenta que lo creó.
+-- Se aplica con el usuario administrador (la API corre con api_planes y
+-- AUTO_MIGRATE=false, así que no puede cambiar la tabla por su cuenta).
+-- Los planes que ya existían quedan sin dueño ('') y no generan avisos.
+ALTER TABLE planes ADD COLUMN IF NOT EXISTS dueno text NOT NULL DEFAULT '';
+
+-- ===== db/migraciones/014_modelo_completo.sql =====
 CREATE TABLE IF NOT EXISTS usuarios (
     id bigserial PRIMARY KEY,
     cuenta_nombre text NOT NULL UNIQUE,
@@ -85,9 +134,8 @@ CREATE INDEX IF NOT EXISTS consumos_usuario_id_idx ON consumos(usuario_id);
 CREATE INDEX IF NOT EXISTS actividades_fisicas_usuario_id_idx ON actividades_fisicas(usuario_id);
 CREATE INDEX IF NOT EXISTS registros_peso_usuario_id_idx ON registros_peso(usuario_id);
 
-
--- ===== db\migraciones\015_unificar_planes.sql =====
--- Unifica el flujo histÃ³rico de /planes y la vista completa de
+-- ===== db/migraciones/015_unificar_planes.sql =====
+-- Unifica el flujo histórico de /planes y la vista completa de
 -- /planes-alimenticios en la tabla planes, sin perder filas ni comidas.
 
 ALTER TABLE planes ADD COLUMN IF NOT EXISTS usuario_cliente_id bigint;
@@ -174,18 +222,16 @@ END $$;
 CREATE INDEX IF NOT EXISTS planes_usuario_cliente_id_idx ON planes(usuario_cliente_id);
 CREATE INDEX IF NOT EXISTS planes_nutricionista_id_idx ON planes(nutricionista_id);
 
-
--- ===== db\migraciones\016_cliente_id_opcional.sql =====
--- Hito 3 Â· Un cliente solicita su plan sin ficha histÃ³rica.
--- planes.cliente_id apunta a la tabla Â«clientesÂ» de los talleres. Cuando un
--- cliente solicita su propio plan, el dueÃ±o sale del token (dueno y
--- usuario_cliente_id), asÃ­ que la ficha histÃ³rica pasa a ser opcional.
--- La clave forÃ¡nea se conserva: si hay ficha, tiene que existir.
--- Es idempotente: se puede aplicar mÃ¡s de una vez.
+-- ===== db/migraciones/016_cliente_id_opcional.sql =====
+-- Hito 3 · Un cliente solicita su plan sin ficha histórica.
+-- planes.cliente_id apunta a la tabla «clientes» de los talleres. Cuando un
+-- cliente solicita su propio plan, el dueño sale del token (dueno y
+-- usuario_cliente_id), así que la ficha histórica pasa a ser opcional.
+-- La clave foránea se conserva: si hay ficha, tiene que existir.
+-- Es idempotente: se puede aplicar más de una vez.
 ALTER TABLE planes ALTER COLUMN cliente_id DROP NOT NULL;
 
-
--- ===== db\migraciones\017_pagos.sql =====
+-- ===== db/migraciones/017_pagos.sql =====
 CREATE SCHEMA IF NOT EXISTS cola;
 
 CREATE TABLE IF NOT EXISTS cola.mensajes (
@@ -213,8 +259,71 @@ CREATE TABLE IF NOT EXISTS solicitudes_pago (
 
 CREATE INDEX IF NOT EXISTS solicitudes_pago_plan_id_idx ON solicitudes_pago(plan_id);
 
+-- ===== db/migraciones/018_pagos_resiliencia.sql =====
+-- Hito 3 · Resiliencia de pagos. Es idempotente: se puede aplicar más de una vez.
 
--- ===== pagos\db\esquema.sql =====
+-- Un mensaje que falla ya no bloquea a los que vienen detrás: se registra el
+-- intento, el error y cuándo volver a probarlo, y la cola sigue con el resto.
+ALTER TABLE cola.mensajes ADD COLUMN IF NOT EXISTS intentos integer NOT NULL DEFAULT 0;
+ALTER TABLE cola.mensajes ADD COLUMN IF NOT EXISTS siguiente_intento timestamptz;
+ALTER TABLE cola.mensajes ADD COLUMN IF NOT EXISTS ultimo_error text NOT NULL DEFAULT '';
+
+-- Un plan tiene a lo sumo un pago pendiente o aprobado. Así dos clics
+-- simultáneos no crean dos cobros: el segundo insert choca con este índice.
+CREATE UNIQUE INDEX IF NOT EXISTS solicitudes_pago_un_pago_activo
+    ON solicitudes_pago (plan_id) WHERE estado IN ('pendiente', 'aprobado');
+
+
+-- ===== db/migraciones/019_registro_embudo.sql =====
+-- Hito 3 · Registro desde una red social. Es idempotente.
+
+-- El perfil guarda de dónde llegó la persona (?ref=tiktok) y si aceptó que la
+-- contacten. Aceptar es opcional: por defecto, no.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS origen text NOT NULL DEFAULT '';
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS acepta_contacto boolean NOT NULL DEFAULT false;
+
+-- Tabla de eventos del embudo: una fila por usuario que llegó por un enlace con
+-- origen. Cuándo llegó, cuándo se registró y cuándo completó la operación
+-- principal (pagar su plan) usando el cupón.
+CREATE TABLE IF NOT EXISTS eventos_embudo (
+    id bigserial PRIMARY KEY,
+    usuario_id bigint NOT NULL UNIQUE REFERENCES usuarios(id) ON DELETE CASCADE,
+    origen text NOT NULL,
+    llego_en timestamptz NOT NULL,
+    registrado_en timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completado_en timestamptz,
+    cupon text NOT NULL DEFAULT '',
+    CHECK (llego_en <= registrado_en),
+    CHECK (completado_en IS NULL OR completado_en >= registrado_en)
+);
+
+CREATE INDEX IF NOT EXISTS eventos_embudo_origen_idx ON eventos_embudo (origen);
+
+-- ######## 2. Usuarios con mínimo privilegio ########
+-- La contraseña de cada rol sale de .env.compose (API_DB_PASSWORD, CLAVE_COLA);
+-- nunca está en el repositorio. Aquí se muestra con un marcador.
+
+-- api_planes: la API. Lee y escribe sus tablas y la cola; no puede crear ni
+-- borrar tablas (AUTO_MIGRATE=false) y no tiene acceso a la base de pagos.
+CREATE ROLE api_planes LOGIN PASSWORD '<API_DB_PASSWORD>';
+GRANT CONNECT ON DATABASE deficit_calorico TO api_planes;
+GRANT USAGE ON SCHEMA public TO api_planes;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO api_planes;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO api_planes;
+GRANT USAGE ON SCHEMA cola TO api_planes;
+GRANT SELECT, INSERT, UPDATE ON cola.mensajes TO api_planes;
+GRANT USAGE, SELECT ON SEQUENCE cola.mensajes_id_seq TO api_planes;
+
+-- pagos_cola: el microservicio de pagos dentro de la base de la API. Solo ve
+-- la tabla de la cola; ninguna tabla del esquema public.
+CREATE ROLE pagos_cola LOGIN PASSWORD '<CLAVE_COLA>';
+GRANT USAGE ON SCHEMA cola TO pagos_cola;
+GRANT SELECT, INSERT, UPDATE ON cola.mensajes TO pagos_cola;
+GRANT USAGE, SELECT ON SEQUENCE cola.mensajes_id_seq TO pagos_cola;
+
+-- ######## 3. Base de pagos ########
+
+-- ===== pagos/db/esquema.sql =====
 CREATE TABLE IF NOT EXISTS cobros (
     clave text PRIMARY KEY,
     plan_id bigint NOT NULL,

@@ -10,6 +10,8 @@ import { PanelCliente } from './paginas/cliente/PanelCliente';
 import { Peso } from './paginas/cliente/Peso';
 import { SolicitarPlan } from './paginas/cliente/SolicitarPlan';
 import { Login } from './paginas/Login';
+import { Privacidad } from './paginas/Privacidad';
+import { Registro } from './paginas/Registro';
 import { NoEncontrado } from './paginas/NoEncontrado';
 import { DetallePlanNutricionista } from './paginas/nutricionista/DetallePlanNutricionista';
 import { GestionPlanes } from './paginas/nutricionista/GestionPlanes';
@@ -24,6 +26,8 @@ export function RutasApp() {
     <Routes>
       <Route path="/" element={<RedireccionInicio />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/registro" element={<Registro />} />
+      <Route path="/privacidad" element={<Privacidad />} />
       <Route element={<RutaProtegida />}>
         <Route element={<DisposicionApp />}>
           <Route path="/app" element={<RutaPorRol rol="cliente" />}>

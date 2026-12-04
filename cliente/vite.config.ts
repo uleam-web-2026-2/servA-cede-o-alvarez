@@ -1,8 +1,22 @@
 import react from '@vitejs/plugin-react';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
-  plugins: [react()],
+/**
+ * WhatsApp y las redes sociales piden la imagen de la tarjeta con dirección
+ * completa. En el build publicado VITE_URL_PUBLICA la da; sin ella queda una
+ * ruta relativa, que sirve en desarrollo.
+ */
+function etiquetasOpenGraph(urlPublica: string): Plugin {
+  const base = urlPublica.replace(/\/$/, '');
+  return {
+    name: 'etiquetas-open-graph',
+    transformIndexHtml: (html) => html.replaceAll('__URL_PUBLICA__', base),
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), etiquetasOpenGraph(loadEnv(mode, '.', 'VITE_').VITE_URL_PUBLICA ?? '')],
   build: {
     rollupOptions: {
       output: {
@@ -23,4 +37,4 @@ export default defineConfig({
     css: false,
     restoreMocks: true,
   },
-});
+}));

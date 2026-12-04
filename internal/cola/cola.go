@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -31,6 +32,12 @@ func Publicar(ctx context.Context, tx *sql.Tx, tema string, cuerpo any) error {
 	return err
 }
 
+// MaxPorVuelta limita cuántos mensajes se atienden en cada vuelta del ticker.
+const MaxPorVuelta = 20
+
+// Escuchar revisa la cola cada cierto tiempo y atiende los mensajes del tema.
+// Un mensaje que falla no detiene a los demás: se anota el intento y se vuelve
+// a probar más tarde (ver Reintentar), mientras la cola sigue con el resto.
 func Escuchar(ctx context.Context, db *sql.DB, tema string, cada time.Duration, atender Atendedor) {
 	ticker := time.NewTicker(cada)
 	defer ticker.Stop()
@@ -39,39 +46,69 @@ func Escuchar(ctx context.Context, db *sql.DB, tema string, cada time.Duration, 
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if err := vuelta(ctx, db, tema, atender); err != nil {
-				slog.Error("cola", "tema", tema, "error", err)
+			for range MaxPorVuelta {
+				hubo, err := vuelta(ctx, db, tema, atender)
+				if err != nil {
+					slog.Error("cola", "tema", tema, "error", err)
+				}
+				if !hubo {
+					break
+				}
 			}
 		}
 	}
 }
 
-func vuelta(ctx context.Context, db *sql.DB, tema string, atender Atendedor) error {
+// EsperaReintento crece con cada intento fallido, hasta un máximo de 30 s.
+func EsperaReintento(intentos int) time.Duration {
+	espera := time.Duration(intentos) * 2 * time.Second
+	if espera > 30*time.Second {
+		espera = 30 * time.Second
+	}
+	return espera
+}
+
+// vuelta atiende un mensaje. hubo=false cuando no quedan mensajes listos.
+func vuelta(ctx context.Context, db *sql.DB, tema string, atender Atendedor) (hubo bool, err error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return false, err
 	}
 	var m Mensaje
+	var intentos int
 	err = tx.QueryRowContext(ctx, `
-		SELECT id, tema, cuerpo FROM cola.mensajes
+		SELECT id, tema, cuerpo, intentos FROM cola.mensajes
 		WHERE tema = $1 AND procesado_en IS NULL
-		ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`, tema).Scan(&m.ID, &m.Tema, &m.Cuerpo)
-	if err == sql.ErrNoRows {
+		  AND (siguiente_intento IS NULL OR siguiente_intento <= CURRENT_TIMESTAMP)
+		ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`, tema).Scan(&m.ID, &m.Tema, &m.Cuerpo, &intentos)
+	if errors.Is(err, sql.ErrNoRows) {
 		_ = tx.Rollback()
-		return nil
+		return false, nil
 	}
 	if err != nil {
 		_ = tx.Rollback()
-		return err
+		return false, err
 	}
-	if err := atender(ctx, tx, m.Cuerpo); err != nil {
+	if errAtender := atender(ctx, tx, m.Cuerpo); errAtender != nil {
 		_ = tx.Rollback()
-		return fmt.Errorf("atender mensaje %d: %w", m.ID, err)
+		if errAnotar := Reintentar(ctx, db, m.ID, intentos+1, errAtender); errAnotar != nil {
+			return true, fmt.Errorf("anotar reintento del mensaje %d: %w", m.ID, errAnotar)
+		}
+		return true, fmt.Errorf("atender mensaje %d (intento %d): %w", m.ID, intentos+1, errAtender)
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE cola.mensajes SET procesado_en = CURRENT_TIMESTAMP WHERE id = $1`, m.ID)
-	if err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE cola.mensajes SET procesado_en = CURRENT_TIMESTAMP, ultimo_error = '' WHERE id = $1`, m.ID); err != nil {
 		_ = tx.Rollback()
-		return err
+		return true, err
 	}
-	return tx.Commit()
+	return true, tx.Commit()
+}
+
+// Reintentar deja el mensaje pendiente, con su error, para volver a probarlo más tarde.
+func Reintentar(ctx context.Context, db *sql.DB, id int64, intentos int, causa error) error {
+	_, err := db.ExecContext(ctx, `
+		UPDATE cola.mensajes
+		SET intentos = $2, ultimo_error = $3,
+		    siguiente_intento = CURRENT_TIMESTAMP + make_interval(secs => $4)
+		WHERE id = $1`, id, intentos, causa.Error(), EsperaReintento(intentos).Seconds())
+	return err
 }

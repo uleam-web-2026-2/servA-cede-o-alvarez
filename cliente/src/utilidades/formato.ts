@@ -12,6 +12,8 @@ const fechaHora = new Intl.DateTimeFormat('es-EC', {
 const diaCalendario = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const hora = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit' });
 const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
+// Ecuador usa dólares; la API guarda los montos en centavos.
+const dinero = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 
 function fechaValida(texto: string): Date | null {
   const fecha = new Date(texto);
@@ -59,6 +61,11 @@ export function formatearNumero(valor: number): string {
   return numero.format(valor);
 }
 
+/** Monto en centavos, como lo guarda la API, mostrado en dólares. */
+export function formatearCentavos(centavos: number): string {
+  return dinero.format(centavos / 100);
+}
+
 export const ETIQUETA_ESTADO: Record<EstadoPlan, string> = {
   solicitado: 'Solicitado',
   en_revision: 'En revisión',
@@ -70,7 +77,7 @@ export const ETIQUETA_ESTADO: Record<EstadoPlan, string> = {
 export const DESCRIPCION_ESTADO: Record<EstadoPlan, string> = {
   solicitado: 'Tu solicitud llegó. Un nutricionista la revisará pronto.',
   en_revision: 'Un nutricionista está preparando tu plan.',
-  activo: 'Tu plan está listo para seguirlo.',
+  activo: 'Tu plan está listo. Completa el pago de prueba para habilitarlo.',
   pagada: 'El pago fue aprobado y el plan está habilitado.',
   finalizado: 'El plan terminó y queda en tu historial.',
 };

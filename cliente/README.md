@@ -49,9 +49,11 @@ Las pruebas usan Vitest y Testing Library, con `fetch` y `WebSocket` simulados: 
 | Rol | Ruta | Pantalla | API que usa |
 | --- | --- | --- | --- |
 | Público | `/login` | Iniciar sesión | `POST /login` |
+| Público | `/registro` | Crear cuenta de cliente; muestra el cupón si llegó con `?ref=` | `POST /registro` |
+| Público | `/privacidad` | Aviso de privacidad (seis títulos del enunciado) | — |
 | Cliente | `/app` | Panel: plan reciente, objetivo, último peso, actividad, avisos y «Tu cuenta» | `GET /planes-alimenticios`, `/objetivos`, `/registros-peso`, `/actividades-fisicas`, `/mi-perfil`, `/salud`, `/ws` |
 | Cliente | `/app/planes` | Mis planes | `GET /planes-alimenticios` |
-| Cliente | `/app/planes/:id` | Detalle del plan con sus comidas | `GET /planes-alimenticios`, `/planes-alimenticios/{id}/comidas`, `/comidas/{id}/detalles`, `/alimentos` |
+| Cliente | `/app/planes/:id` | Detalle del plan con sus comidas y, si está activo o pagado, el pago de prueba (pendiente, aprobado o rechazado, en texto) | `GET /planes-alimenticios`, `/planes-alimenticios/{id}/comidas`, `/comidas/{id}/detalles`, `/alimentos`, `GET`/`POST /planes/{id}/pago` |
 | Cliente | `/app/solicitar` | Solicitar plan | `POST /planes` |
 | Cliente | `/app/consumos` | Consumos | `GET`/`POST /consumos`, `GET /alimentos` |
 | Cliente | `/app/actividades` | Actividad física | `GET`/`POST /actividades-fisicas` |
@@ -63,6 +65,11 @@ Las pruebas usan Vitest y Testing Library, con `fetch` y `WebSocket` simulados: 
 | Nutricionista | `/admin/seguimiento` | Seguimiento de un cliente elegido, con creación y edición de objetivos | `GET /usuarios`, `GET /objetivos?usuario_id=`, `POST /objetivos`, `PUT /objetivos/{id}`, `/consumos?usuario_id=`, `/actividades-fisicas?usuario_id=`, `/registros-peso?usuario_id=`, `/alimentos` |
 
 Cualquier otra ruta muestra la página 404. Un rol que abre una pantalla del otro ve un aviso de permiso insuficiente; la autorización real la decide siempre la API (403).
+
+## Llegada con `?ref=`, cupón y analítica
+
+- `?ref=tiktok` en cualquier dirección guarda el origen y la hora de llegada en `localStorage`. El login y el registro muestran el cupón en un elemento con `data-cupon`, y el pago lo trae ya escrito.
+- Variables del build: `VITE_CUPON_BIENVENIDA` (por defecto `BIENVENIDA10`), `VITE_CF_ANALYTICS_TOKEN` (token público de Cloudflare Web Analytics; sin él no se carga) y `VITE_URL_PUBLICA` (dirección pública del cliente, para la imagen de Open Graph).
 
 ## Cómo funciona la sesión
 
@@ -91,4 +98,4 @@ La API ya no exige `ClienteID` cuando quien solicita es un cliente: el dueño sa
 - El catálogo de alimentos es de solo lectura: la API todavía no tiene rutas para crear o editar alimentos, así que el editor del menú solo elige entre los existentes.
 - Un alimento puede estar una sola vez en cada comida (restricción de la base). La interfaz no lo ofrece de nuevo y, si llega a enviarse, la API responde 422 `alimento_repetido` y se explica.
 - Los objetivos se crean y se editan, pero la API no tiene ruta para eliminarlos.
-- Pagos, IA, GraphQL, MCP y la analítica todavía no están en el cliente.
+- IA, GraphQL, MCP y la analítica todavía no están en el cliente.

@@ -70,6 +70,8 @@ func (m *Manejador) error(w http.ResponseWriter, err error) {
 		respuesta.Error(w, http.StatusForbidden, "prohibido", err.Error())
 	case errors.Is(err, ErrPagoEnCurso):
 		respuesta.Error(w, http.StatusConflict, "pago_en_curso", err.Error())
+	case errors.Is(err, ErrTarjetaNoPermitida):
+		respuesta.Error(w, http.StatusUnprocessableEntity, "tarjeta_no_permitida", err.Error())
 	case errors.Is(err, ErrNoSePuedePagar):
 		respuesta.Error(w, http.StatusUnprocessableEntity, "pago_no_permitido", err.Error())
 	case errors.Is(err, ErrNoPago):

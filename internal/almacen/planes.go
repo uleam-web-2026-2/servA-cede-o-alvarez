@@ -75,5 +75,9 @@ func (r *PlanesGorm) Guardar(plan *planes.Plan) error {
 
 func (r *PlanesGorm) Borrar(id uint) (int64, error) {
 	res := r.DB.Delete(&planes.Plan{}, id)
+	if esErrorPG(res.Error, codigoClaveForanea) {
+		// solicitudes_pago apunta al plan: un plan con pagos no se borra.
+		return 0, planes.ErrTienePagos
+	}
 	return res.RowsAffected, res.Error
 }

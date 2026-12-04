@@ -236,7 +236,7 @@ El usuario limitado evita que una inyección pueda borrar tablas, crear roles o 
 
 ### D5 · Cola de pendientes en la base de la API
 
-Elegimos una tabla `cola.mensajes` en lugar de una llamada HTTP directa o un broker externo. La API guarda `solicitudes_pago` y el mensaje `cobro_pedido` dentro de una misma transacción; por eso puede responder `202` aunque `pagos` esté detenido. El consumidor marca el mensaje como procesado únicamente después de atenderlo correctamente y usa `FOR UPDATE SKIP LOCKED` para que dos copias no tomen el mismo mensaje al mismo tiempo.
+Elegimos una tabla `cola.mensajes` en lugar de una llamada HTTP directa o un broker externo. La API guarda `solicitudes_pago` y el mensaje `cobro_pedido` dentro de una misma transacción; por eso puede responder `202` aunque `pagos` esté detenido. El consumidor marca el mensaje como procesado únicamente después de atenderlo correctamente y usa `FOR UPDATE SKIP LOCKED` para que dos copias no tomen el mismo mensaje al mismo tiempo. Si atender un mensaje falla, no se queda bloqueando la cola: se anota el intento y el error, se programa el reintento (2 s por intento, hasta 30 s) y la cola sigue con los demás mensajes. Los errores que reintentar no arreglaría (por ejemplo, un pago aprobado para un plan que el nutricionista ya finalizó) se registran en el log y el mensaje se da por atendido.
 
 ### D6 · Idempotencia del cobro
 
@@ -244,4 +244,12 @@ Cada solicitud genera una clave aleatoria. La clave es `UNIQUE` en `solicitudes_
 
 ### D7 · Separación de bases
 
-`pagos/` es un módulo independiente con su propio `go.mod`, imagen y base. La API nunca consulta tablas de pagos; solo comparte la cola mediante `COLA_URL`. `pagos` guarda únicamente los últimos cuatro dígitos de la tarjeta y las claves permanecen en variables de entorno.
+`pagos/` es un módulo independiente con su propio `go.mod`, imagen y base. La API nunca consulta tablas de pagos; solo comparte la cola mediante `COLA_URL`. La API solo acepta las dos tarjetas de prueba públicas del enunciado y rechaza cualquier otro número antes de guardar nada, así que por la cola nunca viaja una tarjeta real. `pagos` guarda únicamente los últimos cuatro dígitos y las claves permanecen en variables de entorno.
+
+### D8 · Un pago activo por plan
+
+La revisión «¿ya hay un pago pendiente?» y el insert no son atómicos: dos clics simultáneos podían crear dos cobros. Un índice único parcial sobre `solicitudes_pago(plan_id)` para los estados `pendiente` y `aprobado` lo impide en la base; el segundo insert falla y la API responde `409 pago_en_curso`. Por la misma clave foránea, un plan con pagos no se borra: responde `409 plan_con_pagos`.
+
+### D9 · El embudo se arma con datos que la persona no escribe
+
+El origen sale del enlace (`?ref=`) y la hora de llegada la toma el navegador al abrirlo; viajan con el registro y la API los valida: un origen con caracteres raros se descarta y una llegada en el futuro o de hace más de 30 días se reemplaza por la hora del registro. El último paso no lo marca el cliente web: lo marca la API al recibir de pagos un cobro aprobado cuyo monto bajó con el cupón. Así la tabla `eventos_embudo` no se puede inflar desde el navegador, y sus números se contrastan con la analítica de Cloudflare y las estadísticas de la red social, que el equipo no controla.

@@ -189,7 +189,7 @@ func (s *ServicioPlan) AplicarPagoAprobado(id uint) (Plan, error) {
 		return plan, nil
 	}
 	if !puedePasar(plan.Estado, "pagada") {
-		return Plan{}, fmt.Errorf("transicion_no_permitida: de %s a pagada", plan.Estado)
+		return Plan{}, fmt.Errorf("%w (está en %s)", ErrNoPuedeQuedarPagado, plan.Estado)
 	}
 	plan.Estado = "pagada"
 	if err := s.repo.Guardar(&plan); err != nil {

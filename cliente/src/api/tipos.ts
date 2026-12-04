@@ -194,7 +194,7 @@ export interface NuevoPeso {
 
 /** Aviso que llega por el WebSocket. */
 export interface Aviso {
-  tipo: 'estado_cambiado' | 'plan_nuevo' | string;
+  tipo: 'estado_cambiado' | 'plan_nuevo' | 'pago_aprobado' | 'pago_rechazado' | string;
   id: number;
   estado?: EstadoPlan;
 }

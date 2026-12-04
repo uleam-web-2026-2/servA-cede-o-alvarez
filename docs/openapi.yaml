@@ -44,6 +44,68 @@ paths:
         '401':
           $ref: '#/components/responses/Error401'
 
+  /registro:
+    post:
+      operationId: registrarCliente
+      summary: Crea una cuenta de cliente y entrega su token
+      description: >-
+        Público y con límite de 5 intentos por minuto por IP. Siempre crea el
+        rol cliente. Si la persona llegó por un enlace con ?ref=, el cliente web
+        envía origen y llego_en: la API guarda el origen en el perfil y crea la
+        fila del embudo en eventos_embudo. acepta_contacto es opcional y por
+        defecto es false. Nunca pide la cédula.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [usuario, clave, nombre, correo]
+              properties:
+                usuario: {type: string, pattern: '^[a-z0-9_.]{3,30}$'}
+                clave: {type: string, minLength: 8, maxLength: 72}
+                nombre: {type: string, minLength: 2, maxLength: 80}
+                correo: {type: string, format: email}
+                acepta_contacto: {type: boolean, default: false}
+                origen: {type: string, description: 'Código de campaña de ?ref=, por ejemplo tiktok'}
+                llego_en: {type: string, format: date-time, description: Cuándo abrió el enlace con ?ref=}
+            example:
+              usuario: maria.lopez
+              clave: una-clave-larga
+              nombre: María López
+              correo: maria.lopez@correo.ec
+              acepta_contacto: false
+              origen: tiktok
+              llego_en: '2026-12-06T14:50:00Z'
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos:
+                    type: object
+                    required: [token]
+                    properties:
+                      token: {type: string}
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          description: El usuario (usuario_existe) o el correo (correo_existe) ya tienen cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          description: Demasiados intentos seguidos
+
   /salud:
     get:
       operationId: salud
@@ -147,45 +209,6 @@ paths:
           $ref: '#/components/responses/Error401'
         '404':
           $ref: '#/components/responses/Error404'
-  /planes/{id}/pago:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema: {type: integer, minimum: 1}
-    post:
-      operationId: pagarPlan
-      summary: Solicita un pago de prueba para un plan activo
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PagoNuevo'}
-            example: {tarjeta: '4242 4242 4242 4242', cupon: BIENVENIDA10}
-      responses:
-        '202':
-          description: Pago pendiente
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Pago'}
-        '400': {$ref: '#/components/responses/Error400'}
-        '401': {$ref: '#/components/responses/Error401'}
-        '403': {$ref: '#/components/responses/Error403'}
-        '404': {$ref: '#/components/responses/Error404'}
-        '409': {$ref: '#/components/responses/Error409'}
-        '422': {$ref: '#/components/responses/Error422'}
-    get:
-      operationId: verPagoPlan
-      summary: Consulta el último pago de un plan
-      responses:
-        '200':
-          description: Estado del pago
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Pago'}
-        '401': {$ref: '#/components/responses/Error401'}
-        '403': {$ref: '#/components/responses/Error403'}
-        '404': {$ref: '#/components/responses/Error404'}
     patch:
       operationId: cambiarEstadoPlan
       summary: Cambia el estado de un plan; solo nutricionistas
@@ -193,6 +216,8 @@ paths:
         Flujo permitido solicitado → en_revision → activo → finalizado.
         solicitado → activo está prohibido y devuelve 422 cuando el token
         es válido y pertenece a un nutricionista. PUT no cambia el estado.
+        «pagada» no se asigna por PATCH (422): solo la pone la API al recibir
+        cobro_resuelto aprobado, y desde pagada solo se pasa a finalizado.
       requestBody:
         required: true
         content:
@@ -269,6 +294,60 @@ paths:
           $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
+        '409':
+          description: El plan tiene pagos registrados y no se puede borrar (código plan_con_pagos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /planes/{id}/pago:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    post:
+      operationId: pagarPlan
+      summary: Solicita un pago de prueba para un plan activo
+      description: >-
+        Solo el cliente dueño del plan, con el plan en «activo». La API guarda la
+        solicitud y publica cobro_pedido en la cola en una sola transacción, y
+        responde 202 con el pago «pendiente» aunque pagos esté detenido. Solo se
+        aceptan las tarjetas de prueba 4242 4242 4242 4242 (se aprueba) y
+        4000 0000 0000 0002 (se rechaza); cualquier otra responde 422
+        tarjeta_no_permitida. Un segundo pago mientras hay uno pendiente o
+        aprobado responde 409 pago_en_curso.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PagoNuevo'}
+            example: {tarjeta: '4242 4242 4242 4242', cupon: BIENVENIDA10}
+      responses:
+        '202':
+          description: Pago pendiente
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pago'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+    get:
+      operationId: verPagoPlan
+      summary: Consulta el último pago de un plan
+      responses:
+        '200':
+          description: Estado del pago
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pago'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
 
   /clientes:
     get:
@@ -953,7 +1032,10 @@ components:
       additionalProperties: false
       required: [tarjeta]
       properties:
-        tarjeta: {type: string, description: Tarjeta de prueba, minLength: 1}
+        tarjeta:
+          type: string
+          description: Una de las dos tarjetas de prueba; se aceptan con o sin espacios.
+          enum: ['4242 4242 4242 4242', '4000 0000 0000 0002', '4242424242424242', '4000000000000002']
         cupon: {type: string}
     Pago:
       type: object

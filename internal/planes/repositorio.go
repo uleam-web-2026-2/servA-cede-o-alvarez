@@ -6,6 +6,13 @@ import "errors"
 // independientemente del adaptador de persistencia utilizado.
 var ErrNoExiste = errors.New("no existe el plan")
 
+// ErrTienePagos: el plan tiene pagos registrados y la base no deja borrarlo.
+var ErrTienePagos = errors.New("el plan tiene pagos registrados")
+
+// ErrNoPuedeQuedarPagado: un pago aprobado llegó cuando el plan ya no puede
+// pasar a «pagada» (por ejemplo, el nutricionista lo finalizó antes).
+var ErrNoPuedeQuedarPagado = errors.New("transicion_no_permitida: el plan ya no puede pasar a pagada")
+
 // ErrSinPerfil indica que la cuenta que solicita el plan no tiene un perfil
 // de negocio en «usuarios», así que el plan no se puede vincular a ella.
 var ErrSinPerfil = errors.New("la cuenta no tiene un perfil de cliente")

@@ -67,7 +67,9 @@ export function DetallePlanCliente() {
               <Tarjeta titulo="Comidas del plan">
                 <ComidasDelPlan planId={plan.id} />
               </Tarjeta>
-              {plan.estado === 'activo' && <PagoPlan planId={plan.id} />}
+              {(plan.estado === 'activo' || plan.estado === 'pagada') && (
+                <PagoPlan planId={plan.id} planPagado={plan.estado === 'pagada'} />
+              )}
             </>
           );
         }}

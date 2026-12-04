@@ -49,10 +49,22 @@ type PagoNuevo struct {
 }
 
 type Repositorio interface {
+	// Pedir guarda la solicitud y el mensaje cobro_pedido en una transacción.
+	// Devuelve ErrPagoEnCurso si el plan ya tiene un pago pendiente o aprobado.
 	Pedir(context.Context, *SolicitudPago, PedidoCobro) error
 	Ultimo(context.Context, uint) (SolicitudPago, error)
 	Pendiente(context.Context, uint) (bool, error)
-	Resolver(context.Context, CobroResuelto) (SolicitudPago, bool, error)
+	// Resolver busca la solicitud por clave y, si sigue pendiente, guarda el
+	// resultado. cambio=false si ya estaba resuelta (mensaje repetido).
+	// ErrNoPago si la clave no existe.
+	Resolver(context.Context, CobroResuelto) (solicitud SolicitudPago, cambio bool, err error)
+}
+
+// TarjetasDePrueba son las únicas que se aceptan (enunciado del Hito 3). La
+// clave es el número sin espacios; el valor, cómo lo espera la pasarela.
+var TarjetasDePrueba = map[string]string{
+	"4242424242424242": "4242 4242 4242 4242", // se aprueba
+	"4000000000000002": "4000 0000 0000 0002", // se rechaza
 }
 
 var ErrNoPago = errors.New("no existe un pago para este plan")

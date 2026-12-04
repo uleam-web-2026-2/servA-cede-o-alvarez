@@ -17,6 +17,10 @@ var _ pagos.Repositorio = (*PagosGorm)(nil)
 func (r *PagosGorm) Pedir(ctx context.Context, solicitud *pagos.SolicitudPago, pedido pagos.PedidoCobro) error {
 	return r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(solicitud).Error; err != nil {
+			if esErrorPG(err, codigoValorRepetido) {
+				// Índice solicitudes_pago_un_pago_activo: ya hay un pago en curso o aprobado.
+				return pagos.ErrPagoEnCurso
+			}
 			return err
 		}
 		return tx.Exec(`INSERT INTO cola.mensajes (tema, cuerpo) VALUES (?, ?)`, cola.TemaCobroPedido, marshalPedido(pedido)).Error
@@ -46,11 +50,12 @@ func (r *PagosGorm) Pendiente(ctx context.Context, planID uint) (bool, error) {
 
 func (r *PagosGorm) Resolver(ctx context.Context, resultado pagos.CobroResuelto) (pagos.SolicitudPago, bool, error) {
 	var v pagos.SolicitudPago
-	err := r.DB.WithContext(ctx).Where("clave = ? AND estado = ?", resultado.Clave, pagos.EstadoPendiente).First(&v).Error
+	err := r.DB.WithContext(ctx).Where("clave = ?", resultado.Clave).First(&v).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return v, false, nil
+		return v, false, pagos.ErrNoPago
 	}
-	if err != nil {
+	if err != nil || v.Estado != pagos.EstadoPendiente {
+		// Ya resuelta: se devuelve tal cual para que el servicio sea idempotente.
 		return v, false, err
 	}
 	v.Estado, v.MontoCobrado, v.Motivo = resultado.Estado, resultado.MontoCobrado, resultado.Motivo

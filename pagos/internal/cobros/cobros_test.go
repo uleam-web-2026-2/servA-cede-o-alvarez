@@ -71,3 +71,22 @@ func TestPagoRechazadoNoRegistraMontoCobrado(t *testing.T) {
 		t.Fatalf("respuesta=%+v; el resultado rechazado debe llevar monto 0", out.mensajes)
 	}
 }
+
+func TestCobroCortadoEnProcesandoSeTerminaAlReintentar(t *testing.T) {
+	// Pagos se cayó después de registrar el cobro y antes de terminarlo.
+	a := &almacenFalso{cobros: map[string]Cobro{
+		"cortado-7": {Clave: "cortado-7", PlanID: 7, Monto: 3000, MontoCobrado: 3000, Estado: EstadoProcesando},
+	}}
+	p := &pasarelaFalsa{aprobada: true}
+	out := &salidaFalsa{}
+	s := NuevoServicio(a, p, out)
+	if err := s.Procesar(context.Background(), Pedido{Clave: "cortado-7", PlanID: 7, Monto: 3000, Tarjeta: "4242 4242 4242 4242"}); err != nil {
+		t.Fatalf("el reintento no debe fallar: %v", err)
+	}
+	if a.cobros["cortado-7"].Estado != EstadoAprobado || p.veces != 1 {
+		t.Fatalf("cobro=%+v veces=%d; se esperaba terminarlo con un solo cobro", a.cobros["cortado-7"], p.veces)
+	}
+	if len(out.mensajes) != 1 || out.mensajes[0].Estado != EstadoAprobado {
+		t.Fatalf("respuesta=%+v; se esperaba publicar el resultado", out.mensajes)
+	}
+}

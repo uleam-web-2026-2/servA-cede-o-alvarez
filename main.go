@@ -24,6 +24,7 @@ import (
 	appmiddleware "github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/pagos"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/registro"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/seguimiento"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
@@ -116,6 +117,8 @@ func main() {
 	tokens := sesion.NuevosTokens(cfg.ClaveFirma)
 	login := &sesion.Manejador{DB: db, Tokens: tokens}
 	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/login", login.Login)
+	servicioRegistro := registro.NuevoServicio(&almacen.RegistroGorm{DB: db}, tokens)
+	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/registro", (&registro.Manejador{Servicio: servicioRegistro}).Registrar)
 	r.Get("/salud", func(w http.ResponseWriter, _ *http.Request) {
 		respuesta.Exito(w, http.StatusOK, map[string]string{"estado": "ok"})
 	})
@@ -134,6 +137,7 @@ func main() {
 	repoPagos := &almacen.PagosGorm{DB: db}
 	servicioPagos := pagos.NuevoServicio(repoPagos, servicioPlanes)
 	servicioPagos.AvisarCon(avisos)
+	servicioPagos.AnotarEmbudoEn(&almacen.EmbudoGorm{DB: db})
 	pagos.NuevoManejador(servicioPagos).Rutas(r, tokens)
 	repoSeguimiento := &seguimiento.RepositorioGorm{DB: db}
 	servicioSeguimiento := seguimiento.NuevoServicio(repoSeguimiento)

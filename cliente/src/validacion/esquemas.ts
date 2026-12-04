@@ -105,11 +105,39 @@ export const esquemaPeso = z.object({
 });
 export type ValoresPeso = z.infer<typeof esquemaPeso>;
 
+/** Las dos únicas tarjetas que acepta la API (sin espacios). Nunca se pide una real. */
+export const TARJETAS_DE_PRUEBA = ['4242424242424242', '4000000000000002'] as const;
+const sinEspacios = (valor: string) => valor.replace(/[\s-]/g, '');
+
 export const esquemaPago = z.object({
-  tarjeta: z.string().trim().min(1, 'Escribe una tarjeta de prueba.').max(32, 'La tarjeta no es válida.'),
+  tarjeta: z
+    .string()
+    .trim()
+    .min(1, 'Escribe una de las tarjetas de prueba.')
+    .refine(
+      (valor) => (TARJETAS_DE_PRUEBA as readonly string[]).includes(sinEspacios(valor)),
+      'Usa una de las dos tarjetas de prueba: 4242 4242 4242 4242 o 4000 0000 0000 0002.',
+    ),
   cupon: z.string().trim().max(40, 'El cupón no es válido.'),
 });
 export type ValoresPago = z.infer<typeof esquemaPago>;
+
+export const esquemaRegistro = z.object({
+  nombre: z.string().trim().min(2, 'Escribe tu nombre.').max(80, 'Usa hasta 80 caracteres.'),
+  correo: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Escribe un correo válido, por ejemplo nombre@correo.com.'),
+  usuario: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_.]{3,30}$/, 'Usa de 3 a 30 letras sin tildes, números, punto o guion bajo.'),
+  clave: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(72, 'Usa hasta 72 caracteres.'),
+  acepta_contacto: z.boolean(),
+});
+export type ValoresRegistro = z.infer<typeof esquemaRegistro>;
 
 /** Para inputs numéricos con React Hook Form: vacío pasa a NaN y Zod muestra el mensaje. */
 export const comoNumero = (valor: unknown): number => {

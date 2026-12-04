@@ -1,9 +1,6 @@
 package cobros
 
-import (
-	"context"
-	"errors"
-)
+import "context"
 
 const (
 	EstadoProcesando = "procesando"
@@ -56,8 +53,6 @@ type Servicio struct {
 	salida   Publicador
 }
 
-var ErrEnCurso = errors.New("el cobro ya está en curso")
-
 func NuevoServicio(a Almacen, p Pasarela, out Publicador) *Servicio {
 	return &Servicio{almacen: a, pasarela: p, salida: out}
 }
@@ -76,11 +71,12 @@ func (s *Servicio) Procesar(ctx context.Context, pedido Pedido) error {
 		return err
 	}
 	if !nuevo && c.Estado != EstadoProcesando {
+		// El mismo pedido ya se cobró: se repite la respuesta, sin volver a cobrar.
 		return s.salida.Publicar(ctx, Resuelto{Clave: c.Clave, PlanID: c.PlanID, Estado: c.Estado, MontoCobrado: c.MontoCobrado, Motivo: c.Motivo})
 	}
-	if !nuevo {
-		return ErrEnCurso
-	}
+	// Es nuevo, o un intento anterior se cortó en «procesando» (pagos se cayó a
+	// mitad de camino). Se termina con la misma clave, que la pasarela recibe
+	// como clave de idempotencia: así el mensaje no se queda atascado para siempre.
 	ok, motivo := s.pasarela.Cobrar(ctx, c.Clave, pedido.Tarjeta, c.MontoCobrado)
 	c.Estado, c.Motivo = EstadoRechazado, motivo
 	if ok {

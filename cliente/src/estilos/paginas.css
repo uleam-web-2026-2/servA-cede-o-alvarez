@@ -459,7 +459,7 @@
 
 @media (min-width: 768px) {
   .resumen-estados {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -497,6 +497,10 @@
 
 .resumen-estados__item--activo .resumen-estados__enlace {
   border-top-color: var(--exito);
+}
+
+.resumen-estados__item--pagada .resumen-estados__enlace {
+  border-top-color: var(--primario);
 }
 
 .resumen-estados__item--finalizado .resumen-estados__enlace {
@@ -745,4 +749,89 @@
   .girado {
     transition: transform 0.15s ease;
   }
+}
+
+/* Pago de prueba */
+.pago__montos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--e4);
+  margin: 0 0 var(--e4);
+}
+
+.pago__montos dt {
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+.pago__montos dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.pago__tarjetas {
+  margin: 0;
+  padding-left: var(--e5);
+  color: var(--texto-suave);
+  font-size: var(--texto-sm);
+}
+
+/* Cupón de bienvenida (llegada por ?ref=) */
+.cupon {
+  display: flex;
+  gap: var(--e3);
+  align-items: flex-start;
+  padding: var(--e3) var(--e4);
+  border: 1px dashed var(--primario);
+  border-radius: var(--radio);
+  background: #f0fdfa;
+  color: var(--primario-oscuro);
+  font-size: var(--texto-sm);
+}
+
+.cupon__icono {
+  flex: none;
+  color: var(--primario);
+}
+
+.cupon__codigo {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* Casilla con su texto */
+.casilla {
+  display: flex;
+  gap: var(--e3);
+  align-items: flex-start;
+  font-size: var(--texto-sm);
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--primario);
+}
+
+/* Página de texto (aviso de privacidad) */
+.documento {
+  min-height: 100vh;
+  padding: var(--e8) var(--e4);
+  background: var(--fondo);
+}
+
+.documento__contenido {
+  max-width: 68ch;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--e4);
+}
+
+.documento__contenido h2 {
+  margin-top: var(--e4);
+  font-size: var(--texto-lg);
 }

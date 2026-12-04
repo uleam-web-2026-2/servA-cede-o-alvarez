@@ -3,13 +3,14 @@ import { useMutation } from '@tanstack/react-query';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { iniciarSesion } from '../api/autenticacion';
 import { ErrorApi, mensajeDeError } from '../api/cliente-http';
 import { rutaInicio, useSesion } from '../autenticacion/sesion-contexto';
 import { Boton } from '../componentes/ui/Boton';
 import { Campo } from '../componentes/ui/Campo';
+import { CuponBienvenida } from '../componentes/CuponBienvenida';
 import { Marca } from '../componentes/navegacion/Marca';
 
 const esquemaLogin = z.object({
@@ -63,7 +64,8 @@ export function Login() {
             <Marca />
           </div>
           <h1 className="login__titulo">Inicia sesión</h1>
-          <p className="texto-suave">Entra con la cuenta que te dio tu nutricionista.</p>
+          <p className="texto-suave">Entra con tu usuario y tu contraseña.</p>
+          <CuponBienvenida />
 
           {motivoCierre && (
             <p className="aviso aviso--info" role="status">
@@ -116,6 +118,12 @@ export function Login() {
               Iniciar sesión
             </Boton>
           </form>
+          <p className="texto-suave">
+            ¿Todavía no tienes cuenta?{' '}
+            <Link className="enlace" to="/registro">
+              Créala aquí
+            </Link>
+          </p>
         </div>
       </main>
     </div>

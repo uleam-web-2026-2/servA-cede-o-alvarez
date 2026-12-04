@@ -38,8 +38,8 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const recibir = useCallback(
     (aviso: Aviso) => {
       setRecientes((anteriores) => [{ ...aviso, recibido: new Date() }, ...anteriores].slice(0, 10));
-      // plan_nuevo: la lista del nutricionista; estado_cambiado: los planes del
-      // cliente, el detalle del plan y su menú. Ambos refrescan las listas.
+      // Todo aviso refresca las listas de planes, el detalle y el pago del plan;
+      // estado_cambiado refresca además su menú.
       void queryClient.invalidateQueries({ queryKey: claves.todosLosPlanes });
       void queryClient.invalidateQueries({ queryKey: claves.planesAlimenticios });
       void queryClient.invalidateQueries({ queryKey: claves.plan(aviso.id) });
@@ -53,13 +53,13 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
             ? `Tu plan ${aviso.id} pasó a «${ETIQUETA_ESTADO[aviso.estado]}»`
             : `Tu plan ${aviso.id} cambió de estado`,
         });
-		} else if (aviso.tipo === 'plan_nuevo') {
-			mostrar({ tipo: 'info', titulo: `Llegó una nueva solicitud: plan ${aviso.id}` });
-		} else if (aviso.tipo === 'pago_aprobado') {
-			mostrar({ tipo: 'exito', titulo: `El pago del plan ${aviso.id} fue aprobado` });
-		} else if (aviso.tipo === 'pago_rechazado') {
-			mostrar({ tipo: 'error', titulo: `El pago del plan ${aviso.id} fue rechazado` });
-		}
+      } else if (aviso.tipo === 'plan_nuevo') {
+        mostrar({ tipo: 'info', titulo: `Llegó una nueva solicitud: plan ${aviso.id}` });
+      } else if (aviso.tipo === 'pago_aprobado') {
+        mostrar({ tipo: 'exito', titulo: `El pago del plan ${aviso.id} fue aprobado` });
+      } else if (aviso.tipo === 'pago_rechazado') {
+        mostrar({ tipo: 'error', titulo: `El pago del plan ${aviso.id} fue rechazado` });
+      }
     },
     [queryClient, mostrar],
   );

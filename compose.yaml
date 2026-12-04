@@ -11,6 +11,8 @@ services:
       - ./db/migraciones/015_unificar_planes.sql:/docker-entrypoint-initdb.d/003_unificar_planes.sql:ro
       - ./db/migraciones/016_cliente_id_opcional.sql:/docker-entrypoint-initdb.d/004_cliente_id_opcional.sql:ro
       - ./db/migraciones/017_pagos.sql:/docker-entrypoint-initdb.d/005_pagos.sql:ro
+      - ./db/migraciones/018_pagos_resiliencia.sql:/docker-entrypoint-initdb.d/006_pagos_resiliencia.sql:ro
+      - ./db/migraciones/019_registro_embudo.sql:/docker-entrypoint-initdb.d/007_registro_embudo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d deficit_calorico"]
       interval: 5s
@@ -29,6 +31,8 @@ services:
       - ./db/migraciones/015_unificar_planes.sql:/migraciones/015_unificar_planes.sql:ro
       - ./db/migraciones/016_cliente_id_opcional.sql:/migraciones/016_cliente_id_opcional.sql:ro
       - ./db/migraciones/017_pagos.sql:/migraciones/017_pagos.sql:ro
+      - ./db/migraciones/018_pagos_resiliencia.sql:/migraciones/018_pagos_resiliencia.sql:ro
+      - ./db/migraciones/019_registro_embudo.sql:/migraciones/019_registro_embudo.sql:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
@@ -38,6 +42,8 @@ services:
         -f /migraciones/015_unificar_planes.sql
         -f /migraciones/016_cliente_id_opcional.sql
         -f /migraciones/017_pagos.sql
+        -f /migraciones/018_pagos_resiliencia.sql
+        -f /migraciones/019_registro_embudo.sql
         -c "SELECT 1 FROM pg_roles WHERE rolname = '$${API_DB_USER}'" | grep -q 1 || PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "CREATE ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         && PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "ALTER ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         -c "GRANT CONNECT ON DATABASE $${POSTGRES_DB} TO $${API_DB_USER};"
@@ -65,17 +71,20 @@ services:
 
   pagos-db:
     image: postgres:18
-    profiles: ["pagos"]
     env_file:
       - .env.compose
     environment:
       POSTGRES_DB: pagos
     volumes:
       - pagos-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d pagos"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   pagos-cola-init:
     image: postgres:18
-    profiles: ["pagos"]
     env_file:
       - .env.compose
     depends_on:
@@ -90,14 +99,13 @@ services:
 
   pagos:
     build: ./pagos
-    profiles: ["pagos"]
     env_file:
       - .env.compose
     environment:
       PORT: "8091"
     depends_on:
       pagos-db:
-        condition: service_started
+        condition: service_healthy
       pagos-cola-init:
         condition: service_completed_successfully
     ports:

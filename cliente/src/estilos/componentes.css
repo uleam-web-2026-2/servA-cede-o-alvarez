@@ -214,6 +214,11 @@
   color: var(--estado-activo-texto);
 }
 
+.estado--pagada {
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
+}
+
 .estado--finalizado {
   background: var(--estado-finalizado-fondo);
   color: var(--estado-finalizado-texto);
@@ -225,7 +230,9 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Una columna por estado del plan, sean cuantos sean. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   counter-reset: paso;
 }
 
@@ -398,6 +405,12 @@
   background: #fef2f2;
   color: var(--error);
   border-left: 4px solid var(--error);
+}
+
+.aviso--exito {
+  background: #f0fdf4;
+  color: #14532d;
+  border-left: 4px solid var(--exito);
 }
 
 .aviso--info {

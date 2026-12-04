@@ -285,6 +285,10 @@ func (m *Manejador) borrar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	filas, err := m.Servicio.Borrar(id)
+	if errors.Is(err, ErrTienePagos) {
+		respuesta.Error(w, http.StatusConflict, "plan_con_pagos", "el plan tiene pagos registrados y no se puede borrar")
+		return
+	}
 	if err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo borrar el plan")
 		return
