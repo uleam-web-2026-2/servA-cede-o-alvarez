@@ -16,6 +16,16 @@ function DetallesComida({ comidaId }: { comidaId: number }) {
 
   if (detalles.isPending || alimentos.isPending) return <Skeleton lineas={2} texto="Cargando los alimentos de esta comida…" />;
   if (detalles.isError) return <MensajeError error={detalles.error} alReintentar={() => void detalles.refetch()} />;
+  if (alimentos.isError) {
+    return (
+      <MensajeError
+        error={alimentos.error}
+        titulo="No pudimos cargar los nombres de los alimentos"
+        alReintentar={() => void alimentos.refetch()}
+        reintentando={alimentos.isFetching}
+      />
+    );
+  }
   if (detalles.data.length === 0) return <p className="texto-suave">Esta comida todavía no tiene alimentos asignados.</p>;
 
   const nombres = new Map((alimentos.data ?? []).map((alimento) => [alimento.id, alimento.nombre]));

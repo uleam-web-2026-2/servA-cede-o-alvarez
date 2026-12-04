@@ -78,6 +78,14 @@ function SeguimientoDe({ usuarioId }: { usuarioId: number }) {
       </Tarjeta>
 
       <Tarjeta titulo="Consumos recientes">
+        {alimentos.isError && (
+          <MensajeError
+            error={alimentos.error}
+            titulo="No pudimos cargar el catálogo de alimentos"
+            alReintentar={() => void alimentos.refetch()}
+            reintentando={alimentos.isFetching}
+          />
+        )}
         <BloqueConsulta
           consulta={consumos}
           textoCarga="Cargando consumos…"

@@ -9,6 +9,7 @@ import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
 import { Boton } from '../../componentes/ui/Boton';
 import { Campo } from '../../componentes/ui/Campo';
 import { EstadoVacio } from '../../componentes/ui/EstadoVacio';
+import { MensajeError } from '../../componentes/ui/MensajeError';
 import { Select } from '../../componentes/ui/Select';
 import { TablaResponsiva, type Columna } from '../../componentes/ui/TablaResponsiva';
 import { Tarjeta } from '../../componentes/ui/Tarjeta';
@@ -97,6 +98,14 @@ export function Consumos() {
         </Tarjeta>
 
         <Tarjeta titulo="Historial">
+          {alimentos.isError && (
+            <MensajeError
+              error={alimentos.error}
+              titulo="No pudimos cargar el catálogo de alimentos"
+              alReintentar={() => void alimentos.refetch()}
+              reintentando={alimentos.isFetching}
+            />
+          )}
           <BloqueConsulta
             consulta={consumos}
             textoCarga="Cargando tus consumos…"

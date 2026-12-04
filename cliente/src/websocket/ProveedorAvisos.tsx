@@ -16,6 +16,8 @@ import {
 
 const MAX_REINTENTOS = 5;
 const ESPERA_MAXIMA_MS = 16_000;
+/** Solo una conexión que se mantiene abierta este tiempo vuelve a dar cinco reintentos. */
+const CONEXION_ESTABLE_MS = 30_000;
 
 function urlAvisos(token: string): string {
   const base = (import.meta.env.VITE_WS_URL ?? URL_API.replace(/^http/, 'ws')).replace(/\/$/, '');
@@ -59,6 +61,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
     let socket: WebSocket | null = null;
     let intentos = 0;
     let temporizador: number | undefined;
+    let estable: number | undefined;
     let terminado = false;
 
     const conectar = () => {
@@ -70,14 +73,19 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
       setEstado(intentos === 0 ? 'conectando' : 'reintentando');
       socket = new WebSocket(urlAvisos(sesion.token));
       socket.onopen = () => {
-        intentos = 0;
         setEstado('conectado');
+        // Si el servidor acepta y corta enseguida, los intentos siguen contando:
+        // así no hay reconexiones infinitas.
+        estable = window.setTimeout(() => {
+          intentos = 0;
+        }, CONEXION_ESTABLE_MS);
       };
       socket.onmessage = (evento: MessageEvent) => {
         const aviso = interpretarAviso(evento.data);
         if (aviso) recibir(aviso);
       };
       socket.onclose = () => {
+        window.clearTimeout(estable);
         socket = null;
         if (terminado) return;
         if (intentos >= MAX_REINTENTOS) {
@@ -95,6 +103,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
     return () => {
       terminado = true;
       window.clearTimeout(temporizador);
+      window.clearTimeout(estable);
       socket?.close(1000, 'sesion_cerrada');
     };
   }, [sesion, recibir]);

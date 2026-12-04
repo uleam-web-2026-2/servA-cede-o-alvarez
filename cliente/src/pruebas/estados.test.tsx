@@ -29,3 +29,21 @@ describe('12. estados de una pantalla', () => {
     expect(await screen.findByText('Todavía no tienes planes')).toBeInTheDocument();
   });
 });
+
+describe('catálogo de alimentos', () => {
+  it('si falla, lo dice y permite reintentar en vez de mostrar «Alimento sin nombre»', async () => {
+    simularApi((ruta) => {
+      if (ruta === '/alimentos') {
+        return respuestaJson({ ok: false, error: { codigo: 'error_base', mensaje: 'no se pudo listar' } }, 500);
+      }
+      if (ruta === '/consumos') {
+        return respuestaJson({ ok: true, datos: [{ id: 1, usuario_id: 1, alimento_id: 1, cantidad_g: 60, registrado: '2026-12-01T13:15:00Z' }] });
+      }
+      return listaVacia();
+    });
+    renderizarApp('/app/consumos', { token: crearToken('cliente') });
+
+    expect(await screen.findByText('No pudimos cargar el catálogo de alimentos')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Reintentar' }).length).toBeGreaterThan(0);
+  });
+});

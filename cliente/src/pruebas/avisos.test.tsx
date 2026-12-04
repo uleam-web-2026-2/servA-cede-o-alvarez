@@ -38,3 +38,31 @@ describe('13. avisos por WebSocket', () => {
     expect(socket.cerrado).toBe(true);
   });
 });
+
+describe('reintentos del WebSocket', () => {
+  it('una conexión que abre y se corta enseguida no reintenta para siempre', async () => {
+    simularApi(() => listaVacia());
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderizarApp('/app', { token: crearToken('cliente') });
+      await waitFor(() => expect(SocketFalso.instancias.length).toBe(1));
+
+      for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+        const socket = SocketFalso.ultimo();
+        act(() => {
+          socket.abrir();
+          socket.onclose?.(new CloseEvent('close', { code: 1006 }));
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(20_000);
+        });
+      }
+
+      // Una conexión inicial y cinco reintentos, nunca más.
+      expect(SocketFalso.instancias.length).toBe(6);
+      expect(await screen.findByText('Avisos sin conexión')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
