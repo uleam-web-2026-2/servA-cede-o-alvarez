@@ -43,14 +43,34 @@ func Sembrar(db *gorm.DB) error {
 			return err
 		}
 	}
-	if err := db.Model(&PlanAlimenticio{}).Count(&total).Error; err != nil {
+	var plan PlanAlimenticio
+	err := db.Where("usuario_cliente_id = ?", usuarios[0].ID).Order("id").First(&plan).Error
+	if err == gorm.ErrRecordNotFound {
+		// Reutiliza un plan del flujo histórico: no crea otra entidad paralela.
+		var primero struct{ ID uint }
+		if err := db.Table("planes").Select("id").Order("id").Limit(1).Scan(&primero).Error; err != nil {
+			return err
+		}
+		if primero.ID == 0 {
+			return fmt.Errorf("no existe un plan base para sembrar el modelo completo")
+		}
+		if err := db.Table("planes").Where("id = ?", primero.ID).Updates(map[string]any{
+			"usuario_cliente_id": usuarios[0].ID,
+			"nutricionista_id":   usuarios[2].ID,
+			"creado":             time.Now().UTC(),
+		}).Error; err != nil {
+			return err
+		}
+		if err := db.First(&plan, primero.ID).Error; err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	if err := db.Model(&Comida{}).Where("plan_id = ?", plan.ID).Count(&total).Error; err != nil {
 		return err
 	}
 	if total == 0 {
-		plan := PlanAlimenticio{ClienteID: usuarios[0].ID, NutricionistaID: usuarios[2].ID, Nombre: "Plan inicial", CaloriasDiarias: 1800, Estado: "activo"}
-		if err := db.Create(&plan).Error; err != nil {
-			return err
-		}
 		comida := Comida{PlanID: plan.ID, DiaPlan: 1, Momento: "desayuno", Nombre: "Avena con banano"}
 		if err := db.Create(&comida).Error; err != nil {
 			return err

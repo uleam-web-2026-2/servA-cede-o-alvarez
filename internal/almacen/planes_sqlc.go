@@ -30,25 +30,42 @@ func (a *PlanesSqlc) Buscar(id uint) (planes.Plan, error) {
 	if err != nil {
 		return planes.Plan{}, err
 	}
-	return planes.Plan{
+	plan := planes.Plan{
 		ID: uint(fila.ID), ClienteID: uint(fila.ClienteID),
 		Nombre: fila.Nombre, CaloriasDiarias: int(fila.CaloriasDiarias),
-		Estado: fila.Estado, Dueno: fila.Dueno,
+		Estado: fila.Estado, Dueno: fila.Dueno, Creado: fila.Creado,
 		Cliente: &planes.Cliente{
 			ID: uint(fila.ClienteIDRef), Nombre: fila.ClienteNombre,
 			Correo: fila.ClienteCorreo, ObjetivoCalorico: int(fila.ClienteObjetivoCalorico),
 		},
-	}, nil
+	}
+	if fila.UsuarioClienteID.Valid {
+		id := uint(fila.UsuarioClienteID.Int64)
+		plan.UsuarioClienteID = &id
+	}
+	if fila.NutricionistaID.Valid {
+		id := uint(fila.NutricionistaID.Int64)
+		plan.NutricionistaID = &id
+	}
+	return plan, nil
 }
 
 func (a *PlanesSqlc) Guardar(plan *planes.Plan) error {
 	filasAfectadas, err := a.q.GuardarPlan(context.Background(), filas.GuardarPlanParams{
 		ID: int64(plan.ID), ClienteID: int64(plan.ClienteID),
 		Nombre: plan.Nombre, CaloriasDiarias: int64(plan.CaloriasDiarias),
-		Estado: plan.Estado,
+		Estado: plan.Estado, UsuarioClienteID: enteroNulo(plan.UsuarioClienteID),
+		NutricionistaID: enteroNulo(plan.NutricionistaID),
 	})
 	if err == nil && filasAfectadas == 0 {
 		return planes.ErrNoExiste
 	}
 	return err
+}
+
+func enteroNulo(id *uint) sql.NullInt64 {
+	if id == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: int64(*id), Valid: true}
 }

@@ -1,5 +1,7 @@
 package planes
 
+import "time"
+
 // CrearPlanPeticion acepta únicamente los datos que el cliente puede elegir.
 // ID y Estado se asignan en el servidor.
 type CrearPlanPeticion struct {
@@ -30,13 +32,16 @@ type ClienteResumenRespuesta struct {
 }
 
 type PlanRespuesta struct {
-	ID              uint                     `json:"ID"`
-	ClienteID       uint                     `json:"ClienteID"`
-	Cliente         *ClienteResumenRespuesta `json:"Cliente,omitempty"`
-	Nombre          string                   `json:"Nombre"`
-	CaloriasDiarias int                      `json:"CaloriasDiarias"`
-	Estado          string                   `json:"Estado"`
-	Dueno           string                   `json:"Dueno"`
+	ID               uint                     `json:"ID"`
+	ClienteID        uint                     `json:"ClienteID"`
+	UsuarioClienteID *uint                    `json:"UsuarioClienteID,omitempty"`
+	NutricionistaID  *uint                    `json:"NutricionistaID,omitempty"`
+	Cliente          *ClienteResumenRespuesta `json:"Cliente,omitempty"`
+	Nombre           string                   `json:"Nombre"`
+	CaloriasDiarias  int                      `json:"CaloriasDiarias"`
+	Estado           string                   `json:"Estado"`
+	Creado           time.Time                `json:"Creado"`
+	Dueno            string                   `json:"Dueno"`
 }
 
 type ClienteRespuesta struct {
@@ -49,8 +54,9 @@ type ClienteRespuesta struct {
 
 func nuevaPlanRespuesta(p Plan) PlanRespuesta {
 	respuesta := PlanRespuesta{
-		ID: p.ID, ClienteID: p.ClienteID, Nombre: p.Nombre,
-		CaloriasDiarias: p.CaloriasDiarias, Estado: p.Estado, Dueno: p.Dueno,
+		ID: p.ID, ClienteID: p.ClienteID, UsuarioClienteID: p.UsuarioClienteID,
+		NutricionistaID: p.NutricionistaID, Nombre: p.Nombre,
+		CaloriasDiarias: p.CaloriasDiarias, Estado: p.Estado, Creado: p.Creado, Dueno: p.Dueno,
 	}
 	if p.Cliente != nil {
 		respuesta.Cliente = &ClienteResumenRespuesta{

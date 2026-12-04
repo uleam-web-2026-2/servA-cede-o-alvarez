@@ -10,6 +10,7 @@ var ErrNoExiste = errors.New("no existe el plan")
 // implementan en internal/almacen.
 type Repositorio interface {
 	Crear(plan *Plan) error
+	PerfilIDPorCuenta(cuenta string) (uint, error)
 	ClienteExiste(clienteID uint) bool
 	Listar(estado string) ([]Plan, error)
 	ListarClientes() ([]Cliente, error)

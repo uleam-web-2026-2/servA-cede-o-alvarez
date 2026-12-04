@@ -20,6 +20,13 @@ func (s *ServicioPlan) AvisarCon(a Avisador) {
 
 func (s *ServicioPlan) Crear(plan *Plan) error {
 	plan.Estado = "solicitado"
+	if plan.Dueno != "" {
+		perfilID, err := s.repo.PerfilIDPorCuenta(plan.Dueno)
+		if err != nil {
+			return err
+		}
+		plan.UsuarioClienteID = &perfilID
+	}
 	if err := s.repo.Crear(plan); err != nil {
 		return err
 	}
@@ -65,6 +72,12 @@ func (s *ServicioPlan) Actualizar(id uint, cambios Plan) (Plan, error) {
 }
 
 func (s *ServicioPlan) CambiarEstado(id uint, nuevoEstado string) (Plan, error) {
+	return s.CambiarEstadoComo(id, nuevoEstado, "")
+}
+
+// CambiarEstadoComo asigna el plan al perfil del nutricionista que realiza la
+// transición. La variante sin cuenta se conserva para pruebas y uso interno.
+func (s *ServicioPlan) CambiarEstadoComo(id uint, nuevoEstado, cuentaNutricionista string) (Plan, error) {
 	if _, existe := siguientes[nuevoEstado]; !existe {
 		return Plan{}, fmt.Errorf("estado_no_permitido")
 	}
@@ -79,6 +92,13 @@ func (s *ServicioPlan) CambiarEstado(id uint, nuevoEstado string) (Plan, error) 
 	}
 
 	plan.Estado = nuevoEstado
+	if cuentaNutricionista != "" {
+		perfilID, err := s.repo.PerfilIDPorCuenta(cuentaNutricionista)
+		if err != nil {
+			return Plan{}, err
+		}
+		plan.NutricionistaID = &perfilID
+	}
 	if err := s.repo.Guardar(&plan); err != nil {
 		return Plan{}, err
 	}

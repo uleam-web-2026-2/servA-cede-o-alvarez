@@ -5,6 +5,9 @@ SELECT p.id,
        p.calorias_diarias,
        p.estado,
        p.dueno,
+       p.usuario_cliente_id,
+       p.nutricionista_id,
+       p.creado,
        c.id AS cliente_id_ref,
        c.nombre AS cliente_nombre,
        c.correo AS cliente_correo,
@@ -18,5 +21,7 @@ UPDATE planes
 SET cliente_id = $2,
     nombre = $3,
     calorias_diarias = $4,
-    estado = $5
+    estado = $5,
+    usuario_cliente_id = $6,
+    nutricionista_id = $7
 WHERE id = $1;

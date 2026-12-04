@@ -27,6 +27,13 @@ func (r *repoFalso) Crear(plan *Plan) error {
 	return nil
 }
 
+func (r *repoFalso) PerfilIDPorCuenta(cuenta string) (uint, error) {
+	if cuenta == "nutricionista_demo" {
+		return 3, nil
+	}
+	return 1, nil
+}
+
 func (r *repoFalso) ClienteExiste(clienteID uint) bool { return clienteID == 1 }
 
 func (r *repoFalso) Listar(estado string) ([]Plan, error) {

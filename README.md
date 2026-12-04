@@ -46,7 +46,7 @@ Requisitos: Go 1.27.1 o superior, PostgreSQL y sqlc 1.31.1 para regenerar el ada
 
 ## Base de datos
 
-La base usa GORM y PostgreSQL. Además de `clientes`, `planes` y `cuentas`, la migración `db/migraciones/014_modelo_completo.sql` crea el modelo completo de usuarios, objetivos, alimentos, planes alimenticios, comidas y seguimiento. sqlc sigue atendiendo las operaciones `Buscar` y `Guardar` del flujo histórico de planes; el modelo de seguimiento usa un repositorio GORM separado.
+La base usa GORM y PostgreSQL. Además de `clientes`, `planes` y `cuentas`, la migración `db/migraciones/014_modelo_completo.sql` crea usuarios, objetivos, alimentos, comidas y seguimiento. La migración `015_unificar_planes.sql` convierte `planes` en la única fuente para el flujo de estados y la vista completa. sqlc y el repositorio de seguimiento consultan esa misma tabla.
 
 Para regenerar el código después de cambiar el esquema o las consultas:
 

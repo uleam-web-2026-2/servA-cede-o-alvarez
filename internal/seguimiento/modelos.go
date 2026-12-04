@@ -33,8 +33,8 @@ type Alimento struct {
 
 type PlanAlimenticio struct {
 	ID              uint      `gorm:"primaryKey" json:"id"`
-	ClienteID       uint      `gorm:"not null;index" json:"cliente_id"`
-	NutricionistaID uint      `gorm:"not null;index" json:"nutricionista_id"`
+	ClienteID       uint      `gorm:"column:usuario_cliente_id;index" json:"cliente_id"`
+	NutricionistaID *uint     `gorm:"column:nutricionista_id;index" json:"nutricionista_id,omitempty"`
 	Nombre          string    `gorm:"not null" json:"nombre"`
 	CaloriasDiarias int       `gorm:"not null" json:"calorias_diarias"`
 	Estado          string    `gorm:"not null" json:"estado"`
@@ -80,18 +80,18 @@ type RegistroPeso struct {
 }
 
 func Modelos() []any {
-	return []any{&Usuario{}, &Objetivo{}, &Alimento{}, &PlanAlimenticio{}, &Comida{}, &DetalleComida{}, &Consumo{}, &ActividadFisica{}, &RegistroPeso{}}
+	return []any{&Usuario{}, &Objetivo{}, &Alimento{}, &Comida{}, &DetalleComida{}, &Consumo{}, &ActividadFisica{}, &RegistroPeso{}}
 }
 
 // ModelosParaBorrar respeta el orden inverso de las claves foráneas.
 func ModelosParaBorrar() []any {
-	return []any{&RegistroPeso{}, &ActividadFisica{}, &Consumo{}, &DetalleComida{}, &Comida{}, &PlanAlimenticio{}, &Alimento{}, &Objetivo{}, &Usuario{}}
+	return []any{&RegistroPeso{}, &ActividadFisica{}, &Consumo{}, &DetalleComida{}, &Comida{}, &Alimento{}, &Objetivo{}, &Usuario{}}
 }
 
 func (Usuario) TableName() string         { return "usuarios" }
 func (Objetivo) TableName() string        { return "objetivos" }
 func (Alimento) TableName() string        { return "alimentos" }
-func (PlanAlimenticio) TableName() string { return "planes_alimenticios" }
+func (PlanAlimenticio) TableName() string { return "planes" }
 func (Comida) TableName() string          { return "comidas" }
 func (DetalleComida) TableName() string   { return "detalles_comida" }
 func (Consumo) TableName() string         { return "consumos" }

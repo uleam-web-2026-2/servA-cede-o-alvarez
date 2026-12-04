@@ -4,6 +4,11 @@
 
 package filas
 
+import (
+	"database/sql"
+	"time"
+)
+
 type Cliente struct {
 	ID               int64
 	Nombre           string
@@ -12,10 +17,13 @@ type Cliente struct {
 }
 
 type Plane struct {
-	ID              int64
-	ClienteID       int64
-	Nombre          string
-	CaloriasDiarias int64
-	Estado          string
-	Dueno           string
+	ID               int64
+	ClienteID        int64
+	UsuarioClienteID sql.NullInt64
+	NutricionistaID  sql.NullInt64
+	Nombre           string
+	CaloriasDiarias  int64
+	Estado           string
+	Dueno            string
+	Creado           time.Time
 }

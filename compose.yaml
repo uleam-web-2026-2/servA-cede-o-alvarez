@@ -8,6 +8,7 @@ services:
       - deficit-postgres-data:/var/lib/postgresql
       - ./db/init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
       - ./db/migraciones/014_modelo_completo.sql:/docker-entrypoint-initdb.d/002_modelo_completo.sql:ro
+      - ./db/migraciones/015_unificar_planes.sql:/docker-entrypoint-initdb.d/003_unificar_planes.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d deficit_calorico"]
       interval: 5s
@@ -23,12 +24,14 @@ services:
         condition: service_healthy
     volumes:
       - ./db/migraciones/014_modelo_completo.sql:/migraciones/014_modelo_completo.sql:ro
+      - ./db/migraciones/015_unificar_planes.sql:/migraciones/015_unificar_planes.sql:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
         PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
         -v ON_ERROR_STOP=1
         -f /migraciones/014_modelo_completo.sql
+        -f /migraciones/015_unificar_planes.sql
         -c "SELECT 1 FROM pg_roles WHERE rolname = '$${API_DB_USER}'" | grep -q 1 || PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "CREATE ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         && PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "ALTER ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         -c "GRANT CONNECT ON DATABASE $${POSTGRES_DB} TO $${API_DB_USER};"

@@ -24,7 +24,7 @@ El paquete `internal/seguimiento` implementa las nueve entidades definidas en el
 
 `Usuario.cuenta_nombre` es un dato interno que vincula el perfil del negocio con la cuenta autenticada. No se devuelve en JSON. Esta relación permite obtener el propietario desde el JWT y evita confiar en un `usuario_id` enviado por el cliente.
 
-El flujo histórico de solicitudes continúa en `/planes`; `/planes-alimenticios` expone la vista relacional completa definida en el Hito 1. Así se conserva la compatibilidad con los talleres y se evita romper los avisos WebSocket existentes.
+`/planes` conserva el flujo de solicitudes, estados y avisos WebSocket. `/planes-alimenticios` es una vista relacional de las mismas filas para consultar propietario, nutricionista, creación y comidas. La migración `015_unificar_planes.sql` elimina la duplicación como fuente de datos sin perder los registros anteriores.
 
 ## Rutas terminadas en esta fase
 

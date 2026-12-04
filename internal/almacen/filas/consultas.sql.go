@@ -7,6 +7,8 @@ package filas
 
 import (
 	"context"
+	"database/sql"
+	"time"
 )
 
 const buscarPlan = `-- name: BuscarPlan :one
@@ -16,6 +18,9 @@ SELECT p.id,
        p.calorias_diarias,
        p.estado,
        p.dueno,
+       p.usuario_cliente_id,
+       p.nutricionista_id,
+       p.creado,
        c.id AS cliente_id_ref,
        c.nombre AS cliente_nombre,
        c.correo AS cliente_correo,
@@ -32,6 +37,9 @@ type BuscarPlanRow struct {
 	CaloriasDiarias         int64
 	Estado                  string
 	Dueno                   string
+	UsuarioClienteID        sql.NullInt64
+	NutricionistaID         sql.NullInt64
+	Creado                  time.Time
 	ClienteIDRef            int64
 	ClienteNombre           string
 	ClienteCorreo           string
@@ -48,6 +56,9 @@ func (q *Queries) BuscarPlan(ctx context.Context, id int64) (BuscarPlanRow, erro
 		&i.CaloriasDiarias,
 		&i.Estado,
 		&i.Dueno,
+		&i.UsuarioClienteID,
+		&i.NutricionistaID,
+		&i.Creado,
 		&i.ClienteIDRef,
 		&i.ClienteNombre,
 		&i.ClienteCorreo,
@@ -61,16 +72,20 @@ UPDATE planes
 SET cliente_id = $2,
     nombre = $3,
     calorias_diarias = $4,
-    estado = $5
+    estado = $5,
+    usuario_cliente_id = $6,
+    nutricionista_id = $7
 WHERE id = $1
 `
 
 type GuardarPlanParams struct {
-	ID              int64
-	ClienteID       int64
-	Nombre          string
-	CaloriasDiarias int64
-	Estado          string
+	ID               int64
+	ClienteID        int64
+	Nombre           string
+	CaloriasDiarias  int64
+	Estado           string
+	UsuarioClienteID sql.NullInt64
+	NutricionistaID  sql.NullInt64
 }
 
 func (q *Queries) GuardarPlan(ctx context.Context, arg GuardarPlanParams) (int64, error) {
@@ -80,6 +95,8 @@ func (q *Queries) GuardarPlan(ctx context.Context, arg GuardarPlanParams) (int64
 		arg.Nombre,
 		arg.CaloriasDiarias,
 		arg.Estado,
+		arg.UsuarioClienteID,
+		arg.NutricionistaID,
 	)
 	if err != nil {
 		return 0, err

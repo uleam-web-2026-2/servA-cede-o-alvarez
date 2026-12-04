@@ -278,8 +278,8 @@ paths:
       operationId: listarPlanesAlimenticios
       summary: Consulta planes del modelo completo
       description: >-
-        Cliente consulta los propios y nutricionista todos. Esta vista expone
-        las relaciones del modelo completo; /planes conserva el flujo de solicitud y estados.
+        Vista completa de las mismas filas gestionadas por /planes. Cliente
+        consulta los propios y nutricionista todos; no existe una segunda fuente de planes.
       responses:
         '200':
           description: Planes con cliente y nutricionista asignados
@@ -518,11 +518,13 @@ components:
     PlanAlimenticio:
       type: object
       description: Vista completa del plan con cliente, nutricionista y fecha de creación.
-      required: [id, cliente_id, nutricionista_id, nombre, calorias_diarias, estado, creado]
+      required: [id, cliente_id, nombre, calorias_diarias, estado, creado]
       properties:
         id: {type: integer, readOnly: true}
         cliente_id: {type: integer, description: Referencia a Usuario con rol cliente.}
-        nutricionista_id: {type: integer, description: Referencia a Usuario con rol nutricionista.}
+        nutricionista_id:
+          type: [integer, 'null']
+          description: Referencia al nutricionista asignado; es nulo mientras la solicitud no se asigne.
         nombre: {type: string}
         calorias_diarias: {type: integer, minimum: 1200, maximum: 3000}
         estado: {$ref: '#/components/schemas/EstadoPlan'}
@@ -637,6 +639,13 @@ components:
           readOnly: true
         ClienteID:
           type: integer
+        UsuarioClienteID:
+          type: integer
+          description: Perfil de negocio propietario, obtenido del token.
+          readOnly: true
+        NutricionistaID:
+          type: [integer, 'null']
+          readOnly: true
         Cliente:
           $ref: '#/components/schemas/ClienteResumen'
         Nombre:
@@ -647,6 +656,10 @@ components:
           maximum: 3000
         Estado:
           $ref: '#/components/schemas/EstadoPlan'
+        Creado:
+          type: string
+          format: date-time
+          readOnly: true
     PlanNuevo:
       type: object
       required: [ClienteID, Nombre, CaloriasDiarias]

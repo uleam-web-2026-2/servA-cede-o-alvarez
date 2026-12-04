@@ -62,15 +62,15 @@ func (r *RepositorioGorm) AlimentoExiste(id uint) bool {
 }
 func (r *RepositorioGorm) ListarPlanes(clienteID *uint) ([]PlanAlimenticio, error) {
 	var v []PlanAlimenticio
-	q := r.DB.Order("id")
+	q := r.DB.Where("usuario_cliente_id IS NOT NULL").Order("id")
 	if clienteID != nil {
-		q = q.Where("cliente_id = ?", *clienteID)
+		q = q.Where("usuario_cliente_id = ?", *clienteID)
 	}
 	return v, q.Find(&v).Error
 }
 func (r *RepositorioGorm) BuscarPlan(id uint) (PlanAlimenticio, error) {
 	var v PlanAlimenticio
-	return noEncontrado(r.DB.First(&v, id), v)
+	return noEncontrado(r.DB.Where("usuario_cliente_id IS NOT NULL").First(&v, id), v)
 }
 func (r *RepositorioGorm) ListarComidas(planID uint) ([]Comida, error) {
 	var v []Comida

@@ -18,6 +18,12 @@ func (r *PlanesGorm) Crear(plan *planes.Plan) error {
 	return r.DB.Create(plan).Error
 }
 
+func (r *PlanesGorm) PerfilIDPorCuenta(cuenta string) (uint, error) {
+	var perfil struct{ ID uint }
+	err := r.DB.Table("usuarios").Select("id").Where("cuenta_nombre = ?", cuenta).Take(&perfil).Error
+	return perfil.ID, err
+}
+
 func (r *PlanesGorm) ClienteExiste(clienteID uint) bool {
 	var total int64
 	return r.DB.Model(&planes.Cliente{}).Where("id = ?", clienteID).Count(&total).Error == nil && total > 0

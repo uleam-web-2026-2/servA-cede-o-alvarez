@@ -213,7 +213,11 @@ func (m *Manejador) cambiarEstado(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	plan, err := m.Servicio.CambiarEstado(id, entrada.Estado)
+	cuentaNutricionista := ""
+	if actual, existe := sesion.De(r); existe {
+		cuentaNutricionista = actual.Nombre
+	}
+	plan, err := m.Servicio.CambiarEstadoComo(id, entrada.Estado, cuentaNutricionista)
 	if errors.Is(err, ErrNoExiste) {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return

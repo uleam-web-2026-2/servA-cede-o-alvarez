@@ -51,6 +51,19 @@ func TestCambiarEstadoAvisaAlDueno(t *testing.T) {
 	}
 }
 
+func TestCambiarEstadoAsignaNutricionista(t *testing.T) {
+	repo := nuevoRepoFalso(Plan{ID: 12, ClienteID: 1, Estado: "solicitado", Dueno: "cliente_demo"})
+	servicio := NuevoServicio(repo)
+
+	plan, err := servicio.CambiarEstadoComo(12, "en_revision", "nutricionista_demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.NutricionistaID == nil || *plan.NutricionistaID != 3 {
+		t.Fatalf("nutricionista=%v; se esperaba el perfil 3", plan.NutricionistaID)
+	}
+}
+
 func TestTransicionProhibidaNoAvisa(t *testing.T) {
 	repo := nuevoRepoFalso(Plan{ID: 8, ClienteID: 1, Estado: "solicitado", Dueno: "cliente_demo"})
 	avisos := &avisadorFalso{}
@@ -108,6 +121,9 @@ func TestCrearPlanTomaElDuenoDelToken(t *testing.T) {
 	}
 	if plan.Dueno != "cliente_demo" {
 		t.Fatalf("el plan quedó a nombre de %q; se esperaba cliente_demo (el del token)", plan.Dueno)
+	}
+	if plan.UsuarioClienteID == nil || *plan.UsuarioClienteID != 1 {
+		t.Fatalf("el plan no quedó vinculado al perfil del cliente: %v", plan.UsuarioClienteID)
 	}
 }
 
