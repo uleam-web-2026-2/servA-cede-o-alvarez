@@ -18,6 +18,7 @@ import (
 	appmiddleware "github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/seguimiento"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/transporte"
 )
@@ -41,6 +42,9 @@ func main() {
 	}
 
 	if *reset && cfg.AutoMigrate {
+		if err := db.Migrator().DropTable(seguimiento.ModelosParaBorrar()...); err != nil {
+			log.Fatal(err)
+		}
 		if err := db.Migrator().DropTable(&planes.Plan{}, &planes.Cliente{}); err != nil {
 			log.Fatal(err)
 		}
@@ -50,11 +54,17 @@ func main() {
 		if err := db.AutoMigrate(&planes.Cliente{}, &planes.Plan{}, &sesion.Usuario{}); err != nil {
 			log.Fatal(err)
 		}
+		if err := db.AutoMigrate(seguimiento.Modelos()...); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	planes.Sembrar(db)
 	if err := sesion.Sembrar(db, cfg.ClaveClienteDemo, cfg.ClaveClienteDosDemo, cfg.ClaveNutricionistaDemo); err != nil {
 		log.Fatal("no se pudieron sembrar los usuarios: ", err)
+	}
+	if err := seguimiento.Sembrar(db); err != nil {
+		log.Fatal("no se pudo sembrar el modelo de seguimiento: ", err)
 	}
 
 	r := chi.NewRouter()
@@ -107,6 +117,9 @@ func main() {
 	avisos := transporte.NuevosAvisos(tokens, origenFront, sesion.RolNutricionista)
 	servicioPlanes.AvisarCon(avisos)
 	planes.NuevoManejador(servicioPlanes).Rutas(r, tokens)
+	repoSeguimiento := &seguimiento.RepositorioGorm{DB: db}
+	servicioSeguimiento := seguimiento.NuevoServicio(repoSeguimiento)
+	seguimiento.NuevoManejador(servicioSeguimiento).Rutas(r, tokens)
 	r.Get("/ws", avisos.Conectar) // fuera del guardia: el token va en la dirección
 
 	r.Get("/explotar", func(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,6 @@
 # Proyecto de alimentacion para deficit calorico
 
-Servidor HTTP en Go para gestionar clientes y planes de alimentacion orientados a deficit calorico.
+Servidor HTTP en Go para gestionar planes de alimentación y seguimiento nutricional orientados a déficit calórico.
 
 **Hilo Servidor - ULEAM - Periodo 2026-2**  
 Aplicaciones Web II (TDI-610) - Aplicacion para el Servidor Web (IS-503)
@@ -24,9 +24,9 @@ Antes de levantar el servidor, cree la base de datos en PostgreSQL y configure l
 CREATE DATABASE deficit_calorico;
 ```
 
-La conexión se configura mediante `DATABASE_URL`. También debe definir una clave de firma JWT y las contraseñas de las cuentas de demostración en `CLAVE_FIRMA`, `CLIENTE_DEMO_CLAVE` y `NUTRICIONISTA_DEMO_CLAVE`.
+La conexión se configura mediante `DATABASE_URL`. También debe definir una clave de firma JWT y las contraseñas de las cuentas de demostración en `CLAVE_FIRMA`, `CLIENTE_DEMO_CLAVE`, `CLIENTE_DOS_DEMO_CLAVE` y `NUTRICIONISTA_DEMO_CLAVE`.
 
-Las cuentas `cliente_demo` y `nutricionista_demo` se crean desde esas variables cuando arranca el servidor.
+Las cuentas `cliente_demo`, `cliente_dos_demo` y `nutricionista_demo` se crean desde esas variables cuando arranca el servidor.
 
 Para crear las tablas desde cero y cargar datos de ejemplo:
 
@@ -46,7 +46,7 @@ Requisitos: Go 1.27.1 o superior, PostgreSQL y sqlc 1.31.1 para regenerar el ada
 
 ## Base de datos
 
-La base usa GORM y PostgreSQL. `AutoMigrate` crea las tablas `clientes`, `planes` y `cuentas`; `planes` tiene la clave foránea `cliente_id`. sqlc usa `db/schema.sql` y `db/consultas.sql` para las operaciones `Buscar` y `Guardar` de planes; las demás consultas siguen en GORM.
+La base usa GORM y PostgreSQL. Además de `clientes`, `planes` y `cuentas`, la migración `db/migraciones/014_modelo_completo.sql` crea el modelo completo de usuarios, objetivos, alimentos, planes alimenticios, comidas y seguimiento. sqlc sigue atendiendo las operaciones `Buscar` y `Guardar` del flujo histórico de planes; el modelo de seguimiento usa un repositorio GORM separado.
 
 Para regenerar el código después de cambiar el esquema o las consultas:
 
@@ -77,6 +77,15 @@ Todas las respuestas usan una de estas formas:
 | GET | `/planes/{id}` | 200 plan | 400 `id_invalido` - 404 `no_encontrado` - 500 `error_base` |
 | PUT | `/planes/{id}` | 200 plan actualizado | 400 `id_invalido` - 400 `json_invalido` - 404 `no_encontrado` - 422 `datos_invalidos` - 500 `error_base` |
 | DELETE | `/planes/{id}` | 200 mensaje de borrado | 400 `id_invalido` - 404 `no_encontrado` - 500 `error_base` |
+| GET | `/usuarios` | 200 usuarios; solo nutricionista | 401 - 403 - 500 |
+| GET | `/objetivos` | 200 objetivos permitidos | 401 - 500 |
+| GET | `/alimentos` | 200 catálogo nutricional | 401 - 500 |
+| GET | `/planes-alimenticios` | 200 planes permitidos | 401 - 500 |
+| GET | `/planes/{id}/comidas` | 200 comidas del plan | 400 - 401 - 403 - 404 - 500 |
+| GET | `/comidas/{id}/detalles` | 200 alimentos y cantidades | 400 - 401 - 403 - 404 - 500 |
+| GET, POST | `/consumos` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
+| GET, POST | `/actividades-fisicas` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
+| GET, POST | `/registros-peso` | 200 lista o 201 registro | 400 - 401 - 403 - 422 - 500 |
 | GET | `/explotar` | - | 500 `error_interno` |
 | * | ruta inexistente | - | 404 `ruta_inexistente` |
 | * | metodo no soportado | - | 405 `metodo_no_permitido` |
@@ -127,6 +136,7 @@ docs/ficha_negocio.md   -> ficha del negocio
 docs/decisiones.md      -> decisiones tecnicas de los talleres
 internal/middleware/    -> middleware propios de registro y recuperacion
 internal/planes/         -> modelos, semilla y CRUD del negocio
+internal/seguimiento/    -> modelo completo, permisos y registros de seguimiento
 internal/almacen/        -> adaptadores de persistencia GORM y sqlc
 internal/almacen/filas/  -> código generado por sqlc; no editar a mano
 internal/respuesta/     -> envoltura JSON unica para exitos y errores

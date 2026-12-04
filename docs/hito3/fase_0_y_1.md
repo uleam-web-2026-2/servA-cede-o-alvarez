@@ -1,0 +1,70 @@
+# Hito 3 · Fases 0 y 1
+
+## Estado de la base
+
+- Rama de trabajo: `hito3`.
+- La API conserva las rutas, permisos, estados y avisos WebSocket de los talleres anteriores.
+- `go test ./...` termina correctamente.
+- `docs/openapi.yaml` pasa `redocly lint` sin errores.
+- Docker Compose aplica `db/migraciones/014_modelo_completo.sql` de forma idempotente y concede al rol de la API únicamente acceso a las tablas y secuencias.
+
+## Modelo implementado
+
+El paquete `internal/seguimiento` implementa las nueve entidades definidas en el Hito 1:
+
+1. `Usuario`
+2. `Objetivo`
+3. `Alimento`
+4. `PlanAlimenticio`
+5. `Comida`
+6. `DetalleComida`
+7. `Consumo`
+8. `ActividadFisica`
+9. `RegistroPeso`
+
+`Usuario.cuenta_nombre` es un dato interno que vincula el perfil del negocio con la cuenta autenticada. No se devuelve en JSON. Esta relación permite obtener el propietario desde el JWT y evita confiar en un `usuario_id` enviado por el cliente.
+
+El flujo histórico de solicitudes continúa en `/planes`; `/planes-alimenticios` expone la vista relacional completa definida en el Hito 1. Así se conserva la compatibilidad con los talleres y se evita romper los avisos WebSocket existentes.
+
+## Rutas terminadas en esta fase
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| `GET` | `/usuarios` | Solo nutricionista |
+| `GET` | `/objetivos` | Cliente: propios; nutricionista: todos |
+| `GET` | `/alimentos` | Usuario autenticado |
+| `GET` | `/planes-alimenticios` | Cliente: propios; nutricionista: todos |
+| `GET` | `/planes/{id}/comidas` | Dueño o nutricionista |
+| `GET` | `/comidas/{id}/detalles` | Dueño o nutricionista |
+| `GET` | `/consumos` | Cliente: propios; nutricionista: todos |
+| `POST` | `/consumos` | Solo cliente; dueño tomado del JWT |
+| `GET` | `/actividades-fisicas` | Cliente: propias; nutricionista: todas |
+| `POST` | `/actividades-fisicas` | Solo cliente; dueño tomado del JWT |
+| `GET` | `/registros-peso` | Cliente: propios; nutricionista: todos |
+| `POST` | `/registros-peso` | Solo cliente; dueño tomado del JWT |
+
+## Validaciones principales
+
+- Los identificadores de ruta deben ser enteros positivos.
+- Un consumo exige alimento existente, cantidad positiva y fecha no futura.
+- Una actividad exige tipo, duración entre 1 y 1440 minutos y fecha no futura.
+- Un peso debe estar entre 20 y 500 kg y no puede registrarse en el futuro.
+- Los cuerpos de creación rechazan campos desconocidos.
+- Los nutricionistas no pueden crear seguimiento haciéndose pasar por clientes.
+- Los clientes no pueden consultar datos de otro usuario.
+
+## Verificación local realizada
+
+```text
+cliente alimentos: 200
+cliente objetivos: 200
+cliente planes completos: 200
+cliente comidas: 200
+nutri usuarios: 200
+cliente usuarios: 403
+crear consumo: 201
+crear actividad: 201
+crear peso: 201
+```
+
+Estas comprobaciones son técnicas y no sustituyen las evidencias finales del Hito 3.

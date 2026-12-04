@@ -4,10 +4,8 @@ info:
   version: 1.0.0
   description: >-
     API para gestionar planes de alimentación y seguimiento nutricional.
-    Plan y Cliente describen la implementación actual. PlanAlimenticio y Usuario
-    describen el modelo objetivo del Hito 1; Usuario no es la cuenta de login.
-    Las operaciones cuyo resumen termina en (plan) son propuestas y todavía no
-    están implementadas. Sus permisos y respuestas constituyen el contrato previsto.
+    API para solicitar planes y consultar el modelo nutricional completo.
+    Usuario es el perfil de negocio vinculado internamente a una cuenta de login.
   license:
     name: Uso académico
     identifier: UNLICENSED
@@ -219,8 +217,8 @@ paths:
 
   /usuarios:
     get:
-      operationId: listarUsuariosPlaneado
-      summary: Lista usuarios del negocio (plan)
+      operationId: listarUsuarios
+      summary: Lista usuarios del negocio
       description: Solo nutricionista. Usuario representa clientes y nutricionistas, no las cuentas de autenticación.
       responses:
         '200':
@@ -238,8 +236,8 @@ paths:
         '403': {$ref: '#/components/responses/Error403'}
   /objetivos:
     get:
-      operationId: listarObjetivosPlaneado
-      summary: Consulta objetivos nutricionales (plan)
+      operationId: listarObjetivos
+      summary: Consulta objetivos nutricionales
       description: Cliente consulta los propios; nutricionista consulta todos.
       responses:
         '200':
@@ -256,8 +254,8 @@ paths:
         '401': {$ref: '#/components/responses/Error401'}
   /alimentos:
     get:
-      operationId: listarAlimentosPlaneado
-      summary: Consulta el catálogo nutricional (plan)
+      operationId: listarAlimentos
+      summary: Consulta el catálogo nutricional
       responses:
         '200':
           description: Alimentos y nutrientes por porción base
@@ -273,11 +271,11 @@ paths:
         '401': {$ref: '#/components/responses/Error401'}
   /planes-alimenticios:
     get:
-      operationId: listarPlanesAlimenticiosPlaneado
-      summary: Consulta planes del modelo completo (plan)
+      operationId: listarPlanesAlimenticios
+      summary: Consulta planes del modelo completo
       description: >-
-        Propuesta para el modelo completo del Hito 1. No sustituye a /planes,
-        que actualmente devuelve Plan. Cliente consulta los propios y nutricionista todos.
+        Cliente consulta los propios y nutricionista todos. Esta vista expone
+        las relaciones del modelo completo; /planes conserva el flujo de solicitud y estados.
       responses:
         '200':
           description: Planes con cliente y nutricionista asignados
@@ -298,8 +296,8 @@ paths:
         required: true
         schema: {type: integer, minimum: 1}
     get:
-      operationId: listarComidasPlaneado
-      summary: Consulta las comidas de un plan (plan)
+      operationId: listarComidas
+      summary: Consulta las comidas de un plan
       description: Cliente consulta las de sus planes; nutricionista consulta todas.
       responses:
         '200':
@@ -323,8 +321,8 @@ paths:
         required: true
         schema: {type: integer, minimum: 1}
     get:
-      operationId: listarDetallesComidaPlaneado
-      summary: Consulta alimentos y cantidades de una comida (plan)
+      operationId: listarDetallesComida
+      summary: Consulta alimentos y cantidades de una comida
       description: Cliente consulta las de sus planes; nutricionista consulta todas.
       responses:
         '200':
@@ -343,8 +341,8 @@ paths:
         '404': {$ref: '#/components/responses/Error404'}
   /consumos:
     get:
-      operationId: listarConsumosPlaneado
-      summary: Consulta consumos registrados (plan)
+      operationId: listarConsumos
+      summary: Consulta consumos registrados
       description: Cliente consulta los propios; nutricionista consulta todos.
       responses:
         '200':
@@ -360,14 +358,14 @@ paths:
                     items: {$ref: '#/components/schemas/Consumo'}
         '401': {$ref: '#/components/responses/Error401'}
     post:
-      operationId: registrarConsumoPlaneado
-      summary: Registra un consumo del cliente (plan)
-      description: Solo cliente; usuario_id debe corresponder al usuario autenticado.
+      operationId: registrarConsumo
+      summary: Registra un consumo del cliente
+      description: Solo cliente; el usuario propietario se obtiene del token.
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/Consumo'}
+            schema: {$ref: '#/components/schemas/ConsumoNuevo'}
       responses:
         '201':
           description: Consumo creado
@@ -384,8 +382,8 @@ paths:
         '422': {$ref: '#/components/responses/Error422'}
   /actividades-fisicas:
     get:
-      operationId: listarActividadesFisicasPlaneado
-      summary: Consulta actividades físicas (plan)
+      operationId: listarActividadesFisicas
+      summary: Consulta actividades físicas
       description: Cliente consulta las propias; nutricionista consulta todas.
       responses:
         '200':
@@ -401,14 +399,14 @@ paths:
                     items: {$ref: '#/components/schemas/ActividadFisica'}
         '401': {$ref: '#/components/responses/Error401'}
     post:
-      operationId: registrarActividadFisicaPlaneado
-      summary: Registra una actividad física (plan)
-      description: Solo cliente; usuario_id debe corresponder al usuario autenticado.
+      operationId: registrarActividadFisica
+      summary: Registra una actividad física
+      description: Solo cliente; el usuario propietario se obtiene del token.
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ActividadFisica'}
+            schema: {$ref: '#/components/schemas/ActividadFisicaNueva'}
       responses:
         '201':
           description: Actividad creada
@@ -425,8 +423,8 @@ paths:
         '422': {$ref: '#/components/responses/Error422'}
   /registros-peso:
     get:
-      operationId: listarRegistrosPesoPlaneado
-      summary: Consulta el historial de peso (plan)
+      operationId: listarRegistrosPeso
+      summary: Consulta el historial de peso
       description: Cliente consulta el propio; nutricionista consulta todos.
       responses:
         '200':
@@ -442,14 +440,14 @@ paths:
                     items: {$ref: '#/components/schemas/RegistroPeso'}
         '401': {$ref: '#/components/responses/Error401'}
     post:
-      operationId: registrarPesoPlaneado
-      summary: Registra una medición de peso (plan)
-      description: Solo cliente; usuario_id debe corresponder al usuario autenticado.
+      operationId: registrarPeso
+      summary: Registra una medición de peso
+      description: Solo cliente; el usuario propietario se obtiene del token.
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/RegistroPeso'}
+            schema: {$ref: '#/components/schemas/RegistroPesoNuevo'}
       responses:
         '201':
           description: Medición creada
@@ -474,7 +472,7 @@ components:
   schemas:
     Usuario:
       type: object
-      description: Modelo previsto del negocio; distinto de las cuentas utilizadas por /login.
+      description: Perfil del negocio vinculado internamente a una cuenta utilizada por /login.
       required: [id, nombre, correo, rol]
       properties:
         id: {type: integer, readOnly: true}
@@ -504,7 +502,7 @@ components:
         grasas_g: {type: number}
     PlanAlimenticio:
       type: object
-      description: Modelo completo previsto en Hito 1. La implementación actual usa Plan y Cliente y no incluye aún nutricionista_id ni creado.
+      description: Vista completa del plan con cliente, nutricionista y fecha de creación.
       required: [id, cliente_id, nutricionista_id, nombre, calorias_diarias, estado, creado]
       properties:
         id: {type: integer, readOnly: true}
@@ -541,6 +539,14 @@ components:
         alimento_id: {type: integer, description: Referencia a Alimento.}
         cantidad_g: {type: number}
         registrado: {type: string, format: date-time}
+    ConsumoNuevo:
+      type: object
+      additionalProperties: false
+      required: [alimento_id, cantidad_g, registrado]
+      properties:
+        alimento_id: {type: integer, minimum: 1}
+        cantidad_g: {type: number, exclusiveMinimum: 0}
+        registrado: {type: string, format: date-time}
     ActividadFisica:
       type: object
       required: [id, usuario_id, tipo, duracion_min, fecha_hora]
@@ -550,6 +556,14 @@ components:
         tipo: {type: string}
         duracion_min: {type: integer}
         fecha_hora: {type: string, format: date-time}
+    ActividadFisicaNueva:
+      type: object
+      additionalProperties: false
+      required: [tipo, duracion_min, fecha_hora]
+      properties:
+        tipo: {type: string, minLength: 1}
+        duracion_min: {type: integer, minimum: 1, maximum: 1440}
+        fecha_hora: {type: string, format: date-time}
     RegistroPeso:
       type: object
       required: [id, usuario_id, peso_kg, registrado]
@@ -557,6 +571,13 @@ components:
         id: {type: integer, readOnly: true}
         usuario_id: {type: integer, description: Referencia a Usuario; un cliente tiene muchas mediciones.}
         peso_kg: {type: number}
+        registrado: {type: string, format: date-time}
+    RegistroPesoNuevo:
+      type: object
+      additionalProperties: false
+      required: [peso_kg, registrado]
+      properties:
+        peso_kg: {type: number, minimum: 20, maximum: 500}
         registrado: {type: string, format: date-time}
     Cliente:
       type: object
