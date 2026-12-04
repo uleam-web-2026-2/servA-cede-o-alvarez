@@ -34,6 +34,20 @@ func (r *repoFalso) PerfilIDPorCuenta(cuenta string) (uint, error) {
 	return 1, nil
 }
 
+// Perfiles de ejemplo: 1 y 2 son clientes; 3 es el nutricionista.
+func (r *repoFalso) PerfilPorID(id uint) (Perfil, error) {
+	perfiles := map[uint]Perfil{
+		1: {ID: 1, Cuenta: "cliente_demo", Rol: "cliente"},
+		2: {ID: 2, Cuenta: "cliente_dos_demo", Rol: "cliente"},
+		3: {ID: 3, Cuenta: "nutricionista_demo", Rol: "nutricionista"},
+	}
+	perfil, ok := perfiles[id]
+	if !ok {
+		return Perfil{}, ErrSinPerfil
+	}
+	return perfil, nil
+}
+
 func (r *repoFalso) ClienteExiste(clienteID uint) bool { return clienteID == 1 }
 
 func (r *repoFalso) Listar(estado string) ([]Plan, error) {

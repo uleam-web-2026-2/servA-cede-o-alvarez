@@ -131,3 +131,40 @@ func TestClientesSoloParaNutricionista(t *testing.T) {
 		t.Fatalf("GET /clientes como cliente respondió %d; se esperaba 403", rec.Code)
 	}
 }
+
+func TestNutricionistaCreaPlanParaUnCliente(t *testing.T) {
+	repo := nuevoRepoFalso()
+	avisos := &avisadorFalso{}
+	servicio := NuevoServicio(repo)
+	servicio.AvisarCon(avisos)
+	tokens := sesion.NuevosTokens("secreto-solo-para-pruebas")
+	r := chi.NewRouter()
+	NuevoManejador(servicio).Rutas(r, tokens)
+
+	rec := pedirCon(t, r, tokens, nutricionistaDemo, http.MethodPost, "/planes", `{"UsuarioClienteID":2,"Nombre":"Plan semanal","CaloriasDiarias":1600}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("se esperaba 201 y llegó %d: %s", rec.Code, rec.Body.String())
+	}
+	plan, err := repo.Buscar(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Dueno != "cliente_dos_demo" || plan.UsuarioClienteID == nil || *plan.UsuarioClienteID != 2 {
+		t.Fatalf("plan=%+v; el dueño debe ser el cliente elegido, no el nutricionista", plan)
+	}
+	// El aviso de plan nuevo excluye a quien lo registró, no al cliente.
+	if len(avisos.administracion) != 1 || avisos.administracion[0].quien != "nutricionista_demo" {
+		t.Fatalf("avisos=%+v; se esperaba excluir a nutricionista_demo", avisos.administracion)
+	}
+}
+
+func TestNutricionistaNoAsignaUnPlanAOtroNutricionista(t *testing.T) {
+	tokens := sesion.NuevosTokens("secreto-solo-para-pruebas")
+	r := chi.NewRouter()
+	NuevoManejador(NuevoServicio(nuevoRepoFalso())).Rutas(r, tokens)
+
+	rec := pedirCon(t, r, tokens, nutricionistaDemo, http.MethodPost, "/planes", `{"UsuarioClienteID":3,"Nombre":"Plan semanal","CaloriasDiarias":1600}`)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("se esperaba 422 y llegó %d: %s", rec.Code, rec.Body.String())
+	}
+}

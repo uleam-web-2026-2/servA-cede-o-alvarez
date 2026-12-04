@@ -27,6 +27,19 @@ func (r *PlanesGorm) PerfilIDPorCuenta(cuenta string) (uint, error) {
 	return perfil.ID, err
 }
 
+func (r *PlanesGorm) PerfilPorID(id uint) (planes.Perfil, error) {
+	var fila struct {
+		ID           uint
+		CuentaNombre string
+		Rol          string
+	}
+	err := r.DB.Table("usuarios").Select("id, cuenta_nombre, rol").Where("id = ?", id).Take(&fila).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return planes.Perfil{}, planes.ErrSinPerfil
+	}
+	return planes.Perfil{ID: fila.ID, Cuenta: fila.CuentaNombre, Rol: fila.Rol}, err
+}
+
 func (r *PlanesGorm) ClienteExiste(clienteID uint) bool {
 	var total int64
 	return r.DB.Model(&planes.Cliente{}).Where("id = ?", clienteID).Count(&total).Error == nil && total > 0

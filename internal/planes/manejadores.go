@@ -106,22 +106,36 @@ func (m *Manejador) crear(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Un cliente solicita su plan para sí mismo: el dueño sale del token y la
-	// ficha histórica de «clientes» no se elige desde el cuerpo. Quien registra
-	// un plan para otra persona (el nutricionista) sí indica una ficha existente.
-	if conSesion && actual.Rol == sesion.RolCliente {
-		plan.ClienteID = nil
-	} else if plan.ClienteID == nil || !m.Servicio.ClienteExiste(*plan.ClienteID) {
-		respuesta.Error(w, http.StatusUnprocessableEntity, "cliente_no_existe", "el cliente indicado no existe")
-		return
-	}
-
 	plan.Nombre = nombre
-	if err := m.Servicio.Crear(&plan); err != nil {
+	var err error
+	if conSesion && actual.Rol == sesion.RolCliente {
+		// Un cliente solicita su plan para sí mismo: el dueño sale del token y
+		// la ficha histórica de «clientes» no se elige desde el cuerpo.
+		plan.ClienteID = nil
+		err = m.Servicio.Crear(&plan)
 		if errors.Is(err, ErrSinPerfil) {
 			respuesta.Error(w, http.StatusUnprocessableEntity, "sin_perfil", "la cuenta todavía no tiene un perfil de cliente")
 			return
 		}
+	} else {
+		// Quien registra un plan para otra persona (el nutricionista) indica el
+		// perfil del cliente dueño; la ficha histórica es opcional.
+		if entrada.UsuarioClienteID == 0 ||
+			(plan.ClienteID != nil && !m.Servicio.ClienteExiste(*plan.ClienteID)) {
+			respuesta.Error(w, http.StatusUnprocessableEntity, "cliente_no_existe", "indique el perfil del cliente (UsuarioClienteID) y, si la usa, una ficha existente")
+			return
+		}
+		creador := ""
+		if conSesion {
+			creador = actual.Nombre
+		}
+		err = m.Servicio.CrearParaCliente(&plan, entrada.UsuarioClienteID, creador)
+		if errors.Is(err, ErrSinPerfil) || errors.Is(err, ErrPerfilNoCliente) {
+			respuesta.Error(w, http.StatusUnprocessableEntity, "cliente_no_existe", "el perfil indicado no existe o no es de un cliente")
+			return
+		}
+	}
+	if err != nil {
 		respuesta.Error(w, http.StatusInternalServerError, "error_base", "no se pudo guardar el plan")
 		return
 	}

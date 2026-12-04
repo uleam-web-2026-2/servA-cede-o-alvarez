@@ -1,6 +1,10 @@
 package planes
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
+)
 
 // ServicioPlan contiene las reglas de la entidad Plan y no conoce HTTP.
 type ServicioPlan struct {
@@ -18,9 +22,31 @@ func (s *ServicioPlan) AvisarCon(a Avisador) {
 	s.avisos = a
 }
 
+// Crear registra el plan que un cliente solicita para sí mismo: el dueño ya
+// viene en plan.Dueno (sale del token) y es también quien lo creó.
 func (s *ServicioPlan) Crear(plan *Plan) error {
+	return s.crear(plan, plan.Dueno)
+}
+
+// CrearParaCliente registra un plan que un nutricionista arma para un cliente.
+// El dueño es la cuenta de ese cliente, no la de quien lo registra: así el aviso
+// de cambio de estado le llega al cliente y el plan aparece en su lista.
+func (s *ServicioPlan) CrearParaCliente(plan *Plan, perfilClienteID uint, creador string) error {
+	perfil, err := s.repo.PerfilPorID(perfilClienteID)
+	if err != nil {
+		return err
+	}
+	if perfil.Rol != sesion.RolCliente {
+		return ErrPerfilNoCliente
+	}
+	plan.Dueno = perfil.Cuenta
+	plan.UsuarioClienteID = &perfil.ID
+	return s.crear(plan, creador)
+}
+
+func (s *ServicioPlan) crear(plan *Plan, creador string) error {
 	plan.Estado = "solicitado"
-	if plan.Dueno != "" {
+	if plan.UsuarioClienteID == nil && plan.Dueno != "" {
 		perfilID, err := s.repo.PerfilIDPorCuenta(plan.Dueno)
 		if err != nil {
 			return err
@@ -31,9 +57,9 @@ func (s *ServicioPlan) Crear(plan *Plan) error {
 		return err
 	}
 	// Después de guardar: quienes administran se enteran del plan nuevo sin
-	// recargar. Quien lo creó (el dueño) no recibe su propio aviso.
+	// recargar. Quien lo creó no recibe su propio aviso.
 	if s.avisos != nil {
-		s.avisos.AvisarAdministracion(Aviso{Tipo: "plan_nuevo", ID: plan.ID, Estado: plan.Estado}, plan.Dueno)
+		s.avisos.AvisarAdministracion(Aviso{Tipo: "plan_nuevo", ID: plan.ID, Estado: plan.Estado}, creador)
 	}
 	return nil
 }

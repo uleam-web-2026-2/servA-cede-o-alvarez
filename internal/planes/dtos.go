@@ -5,9 +5,12 @@ import "time"
 // CrearPlanPeticion acepta únicamente los datos que el cliente puede elegir.
 // ID y Estado se asignan en el servidor.
 type CrearPlanPeticion struct {
-	ClienteID       uint   `json:"ClienteID"`
-	Nombre          string `json:"Nombre"`
-	CaloriasDiarias int    `json:"CaloriasDiarias"`
+	ClienteID uint `json:"ClienteID"`
+	// UsuarioClienteID es el perfil del cliente dueño del plan. Solo lo usa el
+	// nutricionista; cuando quien pide es un cliente, el dueño sale del token.
+	UsuarioClienteID uint   `json:"UsuarioClienteID"`
+	Nombre           string `json:"Nombre"`
+	CaloriasDiarias  int    `json:"CaloriasDiarias"`
 }
 
 func (p CrearPlanPeticion) aEntidad() Plan {

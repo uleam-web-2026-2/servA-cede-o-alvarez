@@ -71,7 +71,8 @@ paths:
       summary: Crea un plan de alimentación
       description: >-
         Un cliente solicita su plan solo con Nombre y CaloriasDiarias; el dueño
-        sale del token. Un nutricionista indica además el ClienteID de una ficha existente.
+        sale del token. Un nutricionista indica además el UsuarioClienteID del
+        cliente dueño del plan.
       requestBody:
         required: true
         content:
@@ -676,7 +677,11 @@ components:
         ClienteID:
           type: integer
           minimum: 1
-          description: Solo cuando un nutricionista registra el plan para una ficha existente. Si quien pide es un cliente, se ignora y el dueño sale del token.
+          description: Ficha histórica opcional, solo para el nutricionista. Si quien pide es un cliente, se ignora y el dueño sale del token.
+        UsuarioClienteID:
+          type: integer
+          minimum: 1
+          description: Obligatorio para el nutricionista; perfil (rol cliente) dueño del plan. Si quien pide es un cliente, se ignora.
         Nombre:
           type: string
         CaloriasDiarias:
