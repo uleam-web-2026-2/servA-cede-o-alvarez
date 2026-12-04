@@ -37,6 +37,15 @@ export interface NuevoPlan extends CambiosPlan {
   ClienteID?: number;
 }
 
+/** Ficha histórica de GET /clientes (solo nutricionista). */
+export interface FichaCliente {
+  ID: number;
+  Nombre: string;
+  Correo: string;
+  ObjetivoCalorico: number;
+  Planes?: Plan[];
+}
+
 /** Respuesta de /planes-alimenticios: las mismas filas, vista del modelo completo. */
 export interface PlanAlimenticio {
   id: number;

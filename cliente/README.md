@@ -59,7 +59,7 @@ Las pruebas usan Vitest y Testing Library, con `fetch` y `WebSocket` simulados: 
 | Nutricionista | `/admin` | Panel: planes por estado, solicitudes, avisos de planes nuevos | `GET /planes`, `/ws` |
 | Nutricionista | `/admin/planes` | Gestión de planes con filtro por estado | `GET /planes?estado=` |
 | Nutricionista | `/admin/planes/:id` | Detalle: editar, avanzar estado, eliminar, comidas | `GET`/`PUT`/`PATCH`/`DELETE /planes/{id}`, `/planes-alimenticios/{id}/comidas` |
-| Nutricionista | `/admin/usuarios` | Usuarios con perfil | `GET /usuarios` |
+| Nutricionista | `/admin/usuarios` | Usuarios con perfil y fichas nutricionales | `GET /usuarios`, `GET /clientes` |
 | Nutricionista | `/admin/seguimiento` | Seguimiento de un cliente elegido | `GET /usuarios`, `/objetivos`, `/consumos`, `/actividades-fisicas`, `/registros-peso`, `/alimentos` |
 
 Cualquier otra ruta muestra la página 404. Un rol que abre una pantalla del otro ve un aviso de permiso insuficiente; la autorización real la decide siempre la API (403).
@@ -88,5 +88,4 @@ La API ya no exige `ClienteID` cuando quien solicita es un cliente: el dueño sa
 ### Otras
 
 - El cliente no puede ver el nombre del nutricionista asignado (`GET /usuarios` es solo para nutricionistas); el detalle muestra «Asignado» o «Aún sin asignar».
-- `GET /clientes` (fichas históricas, solo nutricionista) no tiene pantalla propia.
 - El seguimiento del nutricionista filtra en memoria por `usuario_id`, porque la API le devuelve los registros de todos los clientes.

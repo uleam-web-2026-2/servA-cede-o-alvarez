@@ -64,7 +64,7 @@ export function GestionPlanes() {
         vacio={
           <EstadoVacio
             titulo={estado ? `No hay planes en «${ETIQUETA_ESTADO[estado]}»` : 'Todavía no hay planes'}
-            descripcion={estado ? 'Prueba con otro estado.' : 'Las solicitudes de los clientes aparecerán aquí.'}
+            descripcion={estado ? 'Elige otro estado en el filtro.' : 'Las solicitudes de los clientes aparecerán aquí.'}
           />
         }
       >

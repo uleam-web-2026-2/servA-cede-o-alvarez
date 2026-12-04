@@ -4,6 +4,7 @@ import type {
   Comida,
   DetalleComida,
   EstadoPlan,
+  FichaCliente,
   NuevoPlan,
   Plan,
   PlanAlimenticio,
@@ -32,6 +33,11 @@ export function cambiarEstadoPlan(id: number, estado: EstadoPlan): Promise<Plan>
 
 export function borrarPlan(id: number): Promise<{ mensaje: string }> {
   return pedir<{ mensaje: string }>(`/planes/${id}`, { metodo: 'DELETE' });
+}
+
+/** Fichas históricas de clientes con sus planes. Solo para el nutricionista. */
+export function listarFichasClientes(): Promise<FichaCliente[]> {
+  return pedir<FichaCliente[]>('/clientes');
 }
 
 /** Para el cliente devuelve solo sus planes; para el nutricionista, todos los vinculados a un perfil. */
