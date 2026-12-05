@@ -18,6 +18,11 @@ type Config struct {
 	ClaveNutricionistaDemo string
 	AutoMigrate            bool
 	TiempoEspera           time.Duration
+	// TiempoIA es lo que se espera al modelo: un segundo menos que
+	// TiempoEspera, para que la API alcance a responder el 503 con su mensaje.
+	TiempoIA time.Duration
+	// LimiteIA es cuántas veces por hora puede usar el asistente cada usuario (1 a 20).
+	LimiteIA int
 }
 
 func Cargar() (Config, error) {
@@ -71,5 +76,18 @@ func Cargar() (Config, error) {
 	}
 
 	c.TiempoEspera = time.Duration(n) * time.Second
+	c.TiempoIA = c.TiempoEspera - time.Second
+	if c.TiempoIA < time.Second {
+		c.TiempoIA = time.Second
+	}
+
+	limite := os.Getenv("LIMITE_IA_POR_HORA")
+	if limite == "" {
+		limite = "10"
+	}
+	c.LimiteIA, err = strconv.Atoi(limite)
+	if err != nil || c.LimiteIA < 1 || c.LimiteIA > 20 {
+		return c, fmt.Errorf("LIMITE_IA_POR_HORA debe ser un entero de 1 a 20, llego %q", limite)
+	}
 	return c, nil
 }

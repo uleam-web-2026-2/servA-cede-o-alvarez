@@ -19,9 +19,11 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/almacen"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/asistente"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/cola"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config"
 	appmiddleware "github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/modelos"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/pagos"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/registro"
@@ -142,6 +144,23 @@ func main() {
 	repoSeguimiento := &seguimiento.RepositorioGorm{DB: db}
 	servicioSeguimiento := seguimiento.NuevoServicio(repoSeguimiento)
 	seguimiento.NuevoManejador(servicioSeguimiento).Rutas(r, tokens)
+
+	// IA: main.go es el único lugar que conoce a la vez el negocio y los
+	// adaptadores. PROVEEDOR_IA elige gemini o groq; el negocio no cambia.
+	modelo, err := modelos.Elegir(os.Getenv)
+	if err != nil {
+		log.Fatal("configuración de la IA: ", err)
+	}
+	catalogo := func() ([]asistente.Alimento, error) {
+		alimentos, err := servicioSeguimiento.Alimentos()
+		lista := make([]asistente.Alimento, 0, len(alimentos))
+		for _, a := range alimentos {
+			lista = append(lista, asistente.Alimento{ID: a.ID, Nombre: a.Nombre, PorcionBaseG: a.PorcionBaseG})
+		}
+		return lista, err
+	}
+	ayudante := asistente.Nuevo(modelo, catalogo, cfg.TiempoIA)
+	(&transporte.Asistente{Asistente: ayudante, Limite: cfg.LimiteIA}).Rutas(r, tokens)
 	r.Get("/ws", avisos.Conectar) // fuera del guardia: el token va en la dirección
 	go cola.Escuchar(context.Background(), conexion, cola.TemaCobroResuelto, 2*time.Second,
 		func(ctx context.Context, _ *sql.Tx, cuerpo string) error {

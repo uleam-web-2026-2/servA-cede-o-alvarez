@@ -253,3 +253,19 @@ La revisión «¿ya hay un pago pendiente?» y el insert no son atómicos: dos c
 ### D9 · El embudo se arma con datos que la persona no escribe
 
 El origen sale del enlace (`?ref=`) y la hora de llegada la toma el navegador al abrirlo; viajan con el registro y la API los valida: un origen con caracteres raros se descarta y una llegada en el futuro o de hace más de 30 días se reemplaza por la hora del registro. El último paso no lo marca el cliente web: lo marca la API al recibir de pagos un cobro aprobado cuyo monto bajó con el cupón. Así la tabla `eventos_embudo` no se puede inflar desde el navegador, y sus números se contrastan con la analítica de Cloudflare y las estadísticas de la red social, que el equipo no controla.
+
+## Hito 3
+
+### 7 · Los dos proveedores de IA y cómo se cambia de uno a otro
+
+#### Qué elegimos
+
+Google Gemini (`gemini-3.5-flash-lite`) y Groq (`llama-3.3-70b-versatile`), los dos con nivel gratuito sin tarjeta, para la función «Anotar con una frase» (`POST /consumos/interpretar`). El negocio, en `internal/asistente`, solo conoce la interfaz `Modelo` con un método `Completar(ctx, instrucciones, texto)`. Cada proveedor es un adaptador en `internal/modelos`, y `main.go` elige cuál con la variable `PROVEEDOR_IA`. Para cambiar de proveedor se cambia esa variable; para agregar uno nuevo, se agrega un archivo en `internal/modelos` y un `case` en `Elegir`. `internal/asistente` no se toca.
+
+#### Qué descartamos
+
+Llamar al modelo desde el cliente web, porque la clave quedaría a la vista de cualquiera. Usar el SDK de un proveedor dentro del manejador, porque sin interfaz cambiar de modelo obliga a tocar el negocio. Dejar que el modelo guarde los consumos directamente, porque puede inventar alimentos o cantidades.
+
+#### Por qué
+
+La regla del negocio (qué alimentos existen, cuántos gramos son razonables, cuánto se espera) no debe depender de quién responde. Lo que dice el modelo se revisa con las mismas reglas que valida la API al guardar un consumo, y la persona confirma antes de guardar. Con dos adaptadores detrás de una interfaz, si un proveedor cae, cambia de modelo o deja de ser gratuito, se cambia una variable en Render y la API sigue igual.

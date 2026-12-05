@@ -10,6 +10,7 @@ import type {
   NuevoPeso,
   Objetivo,
   RegistroPeso,
+  SugerenciaConsumos,
   Usuario,
 } from './tipos';
 
@@ -32,6 +33,10 @@ export const listarAlimentos = (): Promise<Alimento[]> => pedir<Alimento[]>('/al
 export const listarConsumos = (usuarioId?: number): Promise<Consumo[]> => pedir<Consumo[]>(conUsuario('/consumos', usuarioId));
 export const crearConsumo = (consumo: NuevoConsumo): Promise<Consumo> =>
   pedir<Consumo>('/consumos', { metodo: 'POST', cuerpo: consumo });
+
+/** El asistente con IA: convierte una frase en consumos sugeridos. No guarda nada. */
+export const interpretarConsumo = (texto: string): Promise<SugerenciaConsumos> =>
+  pedir<SugerenciaConsumos>('/consumos/interpretar', { metodo: 'POST', cuerpo: { texto } });
 
 export const listarActividades = (usuarioId?: number): Promise<ActividadFisica[]> =>
   pedir<ActividadFisica[]>(conUsuario('/actividades-fisicas', usuarioId));

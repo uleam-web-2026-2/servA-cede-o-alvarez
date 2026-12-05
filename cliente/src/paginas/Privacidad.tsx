@@ -51,9 +51,12 @@ export function Privacidad() {
 
         <h2>Inteligencia artificial</h2>
         <p>
-          Algunas funciones usan un proveedor de inteligencia artificial (Google Gemini o Groq). Cuando las usas, los datos
-          necesarios para esa función, como los alimentos o el objetivo de tu plan, pasan por ese proveedor para generar la
-          respuesta. Nunca le enviamos tu contraseña ni tus datos de pago.
+          La función «Anotar con una frase», en la pantalla de Consumos, usa un proveedor de inteligencia artificial (Google
+          Gemini o Groq, según cómo esté configurado el servicio). Cuando la usas, se envía al proveedor solo lo que escribes en
+          ese campo, junto con la lista de alimentos del catálogo, para convertirlo en consumos sugeridos. Nunca se envían tu
+          nombre, tu correo, tu contraseña ni tus datos de pago. En el nivel gratuito, el proveedor puede usar lo que recibe
+          para mejorar su servicio: no escribas en ese campo nada que no quieras compartir. La sugerencia no se guarda hasta
+          que la confirmas, y siempre puedes registrar tus consumos a mano.
         </p>
 
         <h2>Contacto</h2>

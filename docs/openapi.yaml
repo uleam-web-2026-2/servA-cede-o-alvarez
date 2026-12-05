@@ -645,6 +645,66 @@ paths:
         '401': {$ref: '#/components/responses/Error401'}
         '403': {$ref: '#/components/responses/Error403'}
         '404': {$ref: '#/components/responses/Error404'}
+  /consumos/interpretar:
+    post:
+      operationId: interpretarConsumo
+      summary: Convierte una frase en consumos sugeridos del catálogo (IA); no guarda nada
+      description: >-
+        Solo el cliente. La API arma las instrucciones con el catálogo de
+        alimentos y llama desde el servidor al proveedor que elige PROVEEDOR_IA
+        (gemini o groq). Al modelo solo se le envía la frase. Revisa lo que
+        responde (alimentos del catálogo, de 1 a 2000 g, como máximo 8) y
+        devuelve la sugerencia para que la persona la confirme con POST
+        /consumos. Si el modelo falla o tarda más de 4 s, responde 503. Límite:
+        LIMITE_IA_POR_HORA llamadas por hora por usuario (10 por defecto); pasado
+        el límite, 429.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [texto]
+              properties:
+                texto: {type: string, maxLength: 300}
+            example: {texto: desayuné avena con un banano y en el almuerzo una pechuga de pollo}
+      responses:
+        '200':
+          description: Los consumos sugeridos, para que la persona los confirme
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos: {$ref: '#/components/schemas/SugerenciaConsumos'}
+              example:
+                ok: true
+                datos:
+                  consumos:
+                    - {alimento_id: 1, nombre: Avena, cantidad_g: 40}
+                    - {alimento_id: 2, nombre: Banano, cantidad_g: 120}
+                    - {alimento_id: 3, nombre: Pechuga de pollo, cantidad_g: 150}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '422':
+          description: La frase está vacía, es muy larga o no describe alimentos del catálogo (frase_no_entendida)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429':
+          description: Pasó el límite de uso del asistente por hora (limite_ia)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: El proveedor de IA falló o tardó; puede registrar a mano (ia_no_disponible)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
   /consumos:
     get:
       operationId: listarConsumos
@@ -802,6 +862,20 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SugerenciaConsumos:
+      type: object
+      required: [consumos]
+      properties:
+        consumos:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [alimento_id, nombre, cantidad_g]
+            properties:
+              alimento_id: {type: integer, minimum: 1}
+              nombre: {type: string}
+              cantidad_g: {type: number, minimum: 1, maximum: 2000}
     Usuario:
       type: object
       description: Perfil del negocio vinculado internamente a una cuenta utilizada por /login.

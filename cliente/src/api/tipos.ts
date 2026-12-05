@@ -160,6 +160,11 @@ export interface Consumo {
   registrado: string;
 }
 
+/** Respuesta de POST /consumos/interpretar: la IA sugiere, la persona confirma. */
+export interface SugerenciaConsumos {
+  consumos: { alimento_id: number; nombre: string; cantidad_g: number }[];
+}
+
 export interface NuevoConsumo {
   alimento_id: number;
   cantidad_g: number;

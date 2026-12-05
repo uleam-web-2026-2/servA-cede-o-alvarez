@@ -88,3 +88,29 @@ ORDER BY registrados DESC;
 - **Aviso de privacidad:** ruta `/privacidad`, enlazada desde el registro, con los seis títulos del enunciado. El registro pide nombre, correo, usuario y contraseña; aceptar contacto es una casilla opcional, desmarcada por defecto. Nunca pide la cédula.
 - **Analítica de un tercero:** Cloudflare Web Analytics. Se carga solo si el build tiene `VITE_CF_ANALYTICS_TOKEN` (el token es público, va en la página).
 - **Tarjeta al compartir:** `og:title`, `og:description` y `og:image` (`/og.png`, 1200 × 630) en `cliente/index.html`. En el build publicado, `VITE_URL_PUBLICA` completa la dirección absoluta de la imagen.
+
+## 7 · La IA
+
+- **La función:** «Anotar con una frase». El cliente escribe lo que comió («desayuné avena con un banano») y la API devuelve los consumos sugeridos del catálogo, con sus gramos. La IA no guarda nada: la persona revisa la sugerencia y la confirma con `POST /consumos`, o lleva cada alimento al formulario para ajustarlo.
+- **Ruta:** `POST /consumos/interpretar`, solo el rol cliente, con sesión.
+
+```json
+{"texto": "desayuné avena con un banano y en el almuerzo una pechuga de pollo"}
+```
+
+Respuesta `200`:
+
+```json
+{"ok": true, "datos": {"consumos": [
+  {"alimento_id": 1, "nombre": "Avena", "cantidad_g": 40},
+  {"alimento_id": 2, "nombre": "Banano", "cantidad_g": 120},
+  {"alimento_id": 3, "nombre": "Pechuga de pollo", "cantidad_g": 150}]}}
+```
+
+- **Los dos proveedores:** Google Gemini (`gemini-3.5-flash-lite`) y Groq (`llama-3.3-70b-versatile`). El negocio (`internal/asistente`) solo conoce la interfaz `Modelo`; cada proveedor es un adaptador en `internal/modelos`.
+- **La variable que los cambia:** `PROVEEDOR_IA=gemini` o `PROVEEDOR_IA=groq`. Las claves van en `GEMINI_API_KEY` y `GROQ_API_KEY` (solo en `.env.compose` y en Render). Si un modelo deja de existir o de ser gratuito, se cambia con `GEMINI_MODELO` o `GROQ_MODELO`, sin tocar el código.
+- **El límite:** 10 llamadas por hora por usuario (`LIMITE_IA_POR_HORA`); pasado el límite, `429` con «Usaste el asistente muchas veces en la última hora…».
+- **Si el modelo falla o tarda:** al modelo se le dan 4 segundos (`TIEMPO_ESPERA_SEGUNDOS` menos uno). Pasado ese tiempo, o con una clave mala, la API responde `503` con «El asistente no está disponible en este momento. Puedes registrar el consumo a mano.». Si el modelo responde algo que no es un consumo válido del catálogo (alimento inventado, cantidad absurda), `422`.
+- **Qué se envía al modelo:** solo la frase y el catálogo de alimentos. Nunca el nombre, el correo ni el token de la persona.
+- **Registro:** cada llamada escribe con `slog` el usuario, los milisegundos, el número de letras y el resultado (`ok`, `no_entendido`, `no_disponible`, `limite`). El detalle del error del proveedor va al registro, no al usuario; la frase y las claves nunca se registran.
+- **Pruebas:** `internal/asistente` (un modelo falso que responde, tarda o falla), `internal/modelos` (proveedores falsos con `httptest` y la forma exacta de cada API) e `internal/transporte` (`429` por usuario, `503` a tiempo, `401` y `403`). Corren en la integración continua sin claves.
