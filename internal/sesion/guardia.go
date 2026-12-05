@@ -11,7 +11,19 @@ import (
 type clave struct{}
 
 func De(r *http.Request) (Sesion, bool) {
-	s, ok := r.Context().Value(clave{}).(Sesion)
+	return DeContexto(r.Context())
+}
+
+// ConSesion guarda la sesión en un contexto, como lo hace el guardia. Sirve a
+// las pruebas de quien lee la sesión desde el contexto.
+func ConSesion(ctx context.Context, s Sesion) context.Context {
+	return context.WithValue(ctx, clave{}, s)
+}
+
+// DeContexto lee la sesión que dejó el guardia, para quien solo tiene el
+// contexto (por ejemplo, los resolvedores de GraphQL).
+func DeContexto(ctx context.Context) (Sesion, bool) {
+	s, ok := ctx.Value(clave{}).(Sesion)
 	return s, ok
 }
 

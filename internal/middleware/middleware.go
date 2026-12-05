@@ -47,6 +47,17 @@ func (g *grabador) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 }
 
 // Unwrap permite a http.ResponseController llegar al ResponseWriter original.
+// Flush deja pasar el envío por partes: el servidor MCP responde con eventos
+// (text/event-stream) que tienen que salir sin esperar al final.
+func (g *grabador) Flush() {
+	if f, ok := g.ResponseWriter.(http.Flusher); ok {
+		if !g.escrito {
+			g.WriteHeader(http.StatusOK)
+		}
+		f.Flush()
+	}
+}
+
 func (g *grabador) Unwrap() http.ResponseWriter {
 	return g.ResponseWriter
 }

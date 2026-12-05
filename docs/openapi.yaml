@@ -106,6 +106,77 @@ paths:
         '429':
           description: Demasiados intentos seguidos
 
+  /graphql:
+    post:
+      operationId: reportesGraphQL
+      summary: Reportes del nutricionista por GraphQL
+      description: >-
+        Solo el nutricionista (sin token, 401; con el rol cliente, 403). El
+        esquema está en docs/esquema.graphql y las consultas de ejemplo, en la
+        hoja (parte 6). Profundidad máxima 6: una consulta más anidada se
+        rechaza con errors y sin data. Responde con la forma de GraphQL
+        ({data, errors}), no con {ok, datos}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: {type: string}
+                operationName: {type: string}
+                variables: {type: object, additionalProperties: true}
+            example:
+              query: 'query PlanesPorEstado { planesPorEstado { estado cantidad } }'
+      responses:
+        '200':
+          description: Respuesta GraphQL; si la consulta no es válida o pasa el límite, trae errors y no trae data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: object, additionalProperties: true}
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message: {type: string}
+        '400':
+          description: El cuerpo no es un JSON válido
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+
+  /mcp:
+    post:
+      operationId: servidorMCP
+      summary: Servidor MCP (Streamable HTTP) para asistentes de IA
+      description: >-
+        Protocolo MCP, no REST: lo usan clientes como el MCP Inspector o Claude.
+        El token va en Authorization Bearer o en ?token=. Herramientas:
+        mis_planes, ver_plan, solicitar_plan y cambiar_estado (solo
+        nutricionista). Ver la hoja, parte 7.
+      parameters:
+        - name: token
+          in: query
+          required: false
+          description: El mismo token de POST /login, si el asistente no deja poner cabeceras.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Un mensaje JSON-RPC 2.0 del protocolo MCP.
+              additionalProperties: true
+      responses:
+        '200':
+          description: Respuesta JSON-RPC del protocolo MCP (JSON o text/event-stream)
+        '401': {$ref: '#/components/responses/Error401'}
+
   /salud:
     get:
       operationId: salud

@@ -22,11 +22,14 @@ import (
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/asistente"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/cola"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/config"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/herramientas"
 	appmiddleware "github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/modelos"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/pagos"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/planes"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/registro"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/reportes"
+	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/reportesgql"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/respuesta"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/seguimiento"
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
@@ -161,6 +164,15 @@ func main() {
 	}
 	ayudante := asistente.Nuevo(modelo, catalogo, cfg.TiempoIA)
 	(&transporte.Asistente{Asistente: ayudante, Limite: cfg.LimiteIA}).Rutas(r, tokens)
+
+	// Reportes por GraphQL: solo el nutricionista, con límite de profundidad.
+	servicioReportes := reportes.NuevoServicio(&almacen.ReportesGorm{DB: db})
+	reportesgql.Rutas(r, tokens, servicioReportes)
+
+	// MCP: otra puerta al mismo servicio de planes, con el mismo token. Va en
+	// el mismo programa que la API: así lo que hace la IA dispara el mismo
+	// aviso por WebSocket.
+	r.Handle("/mcp", herramientas.Manejador(herramientas.Nuevo(servicioPlanes), tokens))
 	r.Get("/ws", avisos.Conectar) // fuera del guardia: el token va en la dirección
 	go cola.Escuchar(context.Background(), conexion, cola.TemaCobroResuelto, 2*time.Second,
 		func(ctx context.Context, _ *sql.Tx, cuerpo string) error {

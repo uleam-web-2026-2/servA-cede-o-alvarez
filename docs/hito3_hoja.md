@@ -114,3 +114,69 @@ Respuesta `200`:
 - **Qué se envía al modelo:** solo la frase y el catálogo de alimentos. Nunca el nombre, el correo ni el token de la persona.
 - **Registro:** cada llamada escribe con `slog` el usuario, los milisegundos, el número de letras y el resultado (`ok`, `no_entendido`, `no_disponible`, `limite`). El detalle del error del proveedor va al registro, no al usuario; la frase y las claves nunca se registran.
 - **Pruebas:** `internal/asistente` (un modelo falso que responde, tarda o falla), `internal/modelos` (proveedores falsos con `httptest` y la forma exacta de cada API) e `internal/transporte` (`429` por usuario, `503` a tiempo, `401` y `403`). Corren en la integración continua sin claves.
+
+## 6 · Reportes por GraphQL
+
+`POST /graphql`, con el esquema en `docs/esquema.graphql`. Solo el **nutricionista**: sin token responde `401` y con el rol cliente, `403`. El resto de la API sigue siendo REST. La pantalla es `/admin/reportes` y los textos de las consultas están en `cliente/src/api/reportes.ts`.
+
+Planes por estado (rol nutricionista):
+
+```graphql
+query PlanesPorEstado {
+  planesPorEstado {
+    estado
+    cantidad
+  }
+}
+```
+
+Alimentos más consumidos (rol nutricionista; variables `{"limite": 5}`):
+
+```graphql
+query AlimentosMasConsumidos($limite: Int) {
+  alimentosMasConsumidos(limite: $limite) {
+    alimento {
+      id
+      nombre
+    }
+    veces
+    gramosTotales
+    clientes
+  }
+}
+```
+
+Llegadas por origen del embudo (rol nutricionista):
+
+```graphql
+query EmbudoPorOrigen {
+  embudoPorOrigen {
+    origen
+    registrados
+    pagaronConCupon
+    conversion
+  }
+}
+```
+
+- **Límite:** profundidad máxima **6**, configurada en el código con `graphql.MaxDepth(ProfundidadMaxima)` en `internal/reportesgql/reportesgql.go`. Se revisa antes de ejecutar la consulta.
+- **El esquema permite pasarlo** (un plan tiene su cliente y el cliente, sus planes). Esta consulta tiene profundidad 8 y se rechaza con `errors` y sin `data`:
+
+```graphql
+{ planesPorEstado { planes { cliente { planes { cliente { planes { cliente { nombre } } } } } } } }
+```
+
+## 7 · Servidor MCP
+
+- **Dirección:** `POST /mcp` en la misma API (Streamable HTTP, sin sesiones guardadas). El token es el mismo de `POST /login`, en la cabecera `Authorization: Bearer <token>` o en la dirección `…/mcp?token=<token>`. Sin token o con uno inválido, `401`.
+- **Cómo actúa:** cada herramienta llama al servicio de planes con la persona del token (`planes.Visor`), nunca a la base. Las reglas de permiso están en el servicio (`CambiarEstadoPor`, `CrearPor`, `ListarPara`, `BuscarPara`), las mismas que usa la API. El paquete `internal/herramientas` no importa gorm, `database/sql` ni sqlc.
+- **Registro:** cada llamada escribe con `slog` la herramienta, el usuario y el resultado; nunca el token.
+
+| Herramienta | Qué hace | Cambia algo | Argumentos de ejemplo | Quién no la puede usar |
+|---|---|---|---|---|
+| `mis_planes` | Lista los planes que la persona puede ver (los suyos o, si es nutricionista, todos) | No | `{"estado": "activo"}` | — |
+| `ver_plan` | Muestra un plan por su número | No | `{"id": 7}` | Un cliente con un plan ajeno: `404`, como en la API |
+| `solicitar_plan` | Crea una solicitud de plan: el cliente, a su nombre; el nutricionista, para el cliente que indique | Sí | `{"nombre": "Plan semanal", "calorias_diarias": 1600}` | — (el cliente no puede crearlo para otra persona: se ignora `usuario_cliente_id`) |
+| `cambiar_estado` | Cambia el estado con la máquina de estados de la API; el dueño recibe el aviso por WebSocket | Sí | `{"id": 7, "estado": "en_revision"}` | El **cliente**: `403` y el plan no cambia |
+
+Quedan fuera borrar un plan (no se deshace) y pagar (pide una tarjeta).

@@ -1,0 +1,65 @@
+# NutriBalance · Reportes por GraphQL (POST /graphql).
+# Solo el nutricionista los puede pedir: sin token, 401; con el rol cliente, 403.
+# Límite de profundidad: 6 (graphql.MaxDepth en internal/reportesgql). Una
+# consulta más anidada se rechaza antes de ejecutarse.
+# Este archivo es la copia de docs/esquema.graphql; una prueba revisa que sean iguales.
+
+schema {
+  query: Query
+}
+
+type Query {
+  "Cuántos planes hay en cada estado, en el orden de la máquina de estados (también los que tienen cero)."
+  planesPorEstado: [EstadoPlanes!]!
+  "Los alimentos más registrados en los consumos de los clientes. limite va de 1 a 20 (5 si se omite)."
+  alimentosMasConsumidos(limite: Int = 5): [AlimentoConsumido!]!
+  "Por cada origen de la red social (?ref=): cuántas personas se registraron y cuántas pagaron con el cupón."
+  embudoPorOrigen: [OrigenEmbudo!]!
+}
+
+type EstadoPlanes {
+  estado: String!
+  cantidad: Int!
+  "Los planes en ese estado, del más reciente al más antiguo."
+  planes: [PlanReporte!]!
+}
+
+type PlanReporte {
+  id: ID!
+  nombre: String!
+  caloriasDiarias: Int!
+  estado: String!
+  "Fecha de creación en RFC 3339."
+  creado: String!
+  "El perfil del cliente dueño del plan, si tiene uno."
+  cliente: Cliente
+}
+
+type Cliente {
+  id: ID!
+  nombre: String!
+  correo: String!
+  planes: [PlanReporte!]!
+}
+
+type AlimentoConsumido {
+  alimento: Alimento!
+  "Cuántos consumos registraron ese alimento."
+  veces: Int!
+  gramosTotales: Float!
+  "Cuántos clientes distintos lo consumieron."
+  clientes: Int!
+}
+
+type Alimento {
+  id: ID!
+  nombre: String!
+}
+
+type OrigenEmbudo {
+  origen: String!
+  registrados: Int!
+  pagaronConCupon: Int!
+  "pagaronConCupon / registrados, de 0 a 1."
+  conversion: Float!
+}

@@ -16,6 +16,7 @@ import { NoEncontrado } from './paginas/NoEncontrado';
 import { DetallePlanNutricionista } from './paginas/nutricionista/DetallePlanNutricionista';
 import { GestionPlanes } from './paginas/nutricionista/GestionPlanes';
 import { PanelNutricionista } from './paginas/nutricionista/PanelNutricionista';
+import { Reportes } from './paginas/nutricionista/Reportes';
 import { Seguimiento } from './paginas/nutricionista/Seguimiento';
 import { Usuarios } from './paginas/nutricionista/Usuarios';
 import { RedireccionInicio } from './paginas/RedireccionInicio';
@@ -45,6 +46,7 @@ export function RutasApp() {
             <Route path="planes/:id" element={<DetallePlanNutricionista />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="seguimiento" element={<Seguimiento />} />
+            <Route path="reportes" element={<Reportes />} />
           </Route>
         </Route>
       </Route>

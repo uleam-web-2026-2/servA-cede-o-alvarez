@@ -193,7 +193,7 @@ func (m *Manejador) verUno(w http.ResponseWriter, r *http.Request) {
 func visorDe(r *http.Request) Visor {
 	actual, ok := sesion.De(r)
 	if !ok || actual.Rol == sesion.RolNutricionista {
-		return Visor{VeTodo: true}
+		return Visor{Cuenta: actual.Nombre, VeTodo: true}
 	}
 	return Visor{Cuenta: actual.Nombre}
 }
@@ -253,11 +253,12 @@ func (m *Manejador) cambiarEstado(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cuentaNutricionista := ""
-	if actual, existe := sesion.De(r); existe {
-		cuentaNutricionista = actual.Nombre
+	// La regla «solo el nutricionista» está en el servicio (la usa también el MCP).
+	plan, err := m.Servicio.CambiarEstadoPor(visorDe(r), id, entrada.Estado)
+	if errors.Is(err, ErrSinPermiso) {
+		respuesta.Error(w, http.StatusForbidden, "prohibido", err.Error())
+		return
 	}
-	plan, err := m.Servicio.CambiarEstadoComo(id, entrada.Estado, cuentaNutricionista)
 	if errors.Is(err, ErrNoExiste) {
 		respuesta.Error(w, http.StatusNotFound, "no_encontrado", "no existe un plan con ese id")
 		return

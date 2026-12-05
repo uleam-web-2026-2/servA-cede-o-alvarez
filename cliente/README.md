@@ -63,6 +63,7 @@ Las pruebas usan Vitest y Testing Library, con `fetch` y `WebSocket` simulados: 
 | Nutricionista | `/admin/planes/:id` | Detalle: editar, avanzar estado, eliminar y armar el menú (comidas y sus alimentos) | `GET`/`PUT`/`PATCH`/`DELETE /planes/{id}`, `GET`/`POST /planes-alimenticios/{id}/comidas`, `PUT`/`DELETE /comidas/{id}`, `GET`/`POST /comidas/{id}/detalles`, `PUT`/`DELETE /detalles-comida/{id}`, `GET /alimentos` |
 | Nutricionista | `/admin/usuarios` | Usuarios con perfil y fichas nutricionales | `GET /usuarios`, `GET /clientes` |
 | Nutricionista | `/admin/seguimiento` | Seguimiento de un cliente elegido, con creación y edición de objetivos | `GET /usuarios`, `GET /objetivos?usuario_id=`, `POST /objetivos`, `PUT /objetivos/{id}`, `/consumos?usuario_id=`, `/actividades-fisicas?usuario_id=`, `/registros-peso?usuario_id=`, `/alimentos` |
+| Nutricionista | `/admin/reportes` | Reportes: planes por estado, alimentos más consumidos y llegadas por origen | `POST /graphql` (consultas en `src/api/reportes.ts`) |
 
 Cualquier otra ruta muestra la página 404. Un rol que abre una pantalla del otro ve un aviso de permiso insuficiente; la autorización real la decide siempre la API (403).
 
@@ -98,4 +99,4 @@ La API ya no exige `ClienteID` cuando quien solicita es un cliente: el dueño sa
 - El catálogo de alimentos es de solo lectura: la API todavía no tiene rutas para crear o editar alimentos, así que el editor del menú solo elige entre los existentes.
 - Un alimento puede estar una sola vez en cada comida (restricción de la base). La interfaz no lo ofrece de nuevo y, si llega a enviarse, la API responde 422 `alimento_repetido` y se explica.
 - Los objetivos se crean y se editan, pero la API no tiene ruta para eliminarlos.
-- IA, GraphQL, MCP y la analítica todavía no están en el cliente.
+- El servidor MCP no tiene pantalla: lo usan asistentes de IA (MCP Inspector, Claude) con el token de la persona.

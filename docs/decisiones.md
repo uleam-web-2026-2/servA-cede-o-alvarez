@@ -256,6 +256,20 @@ El origen sale del enlace (`?ref=`) y la hora de llegada la toma el navegador al
 
 ## Hito 3
 
+### 4 · Por qué los reportes van por GraphQL y el resto por REST
+
+#### Qué elegimos
+
+Los reportes del nutricionista (planes por estado, alimentos más consumidos y llegadas por origen) se piden por `POST /graphql`, con el esquema en `docs/esquema.graphql` y la librería `graph-gophers/graphql-go`, que lee ese esquema tal cual y trae el límite de profundidad (`MaxDepth`). El resto de la API sigue en REST.
+
+#### Qué descartamos
+
+Hacer toda la API con GraphQL, porque las operaciones de escritura (solicitar, cambiar estado, pagar) ya tienen sus códigos HTTP, su contrato OpenAPI y sus pruebas, y no ganan nada. También descartamos `gqlgen`, porque genera código y agrega un paso de compilación que no necesitamos para tres consultas.
+
+#### Por qué
+
+Un reporte combina datos (un plan con su cliente y los planes de ese cliente) y cada pantalla pide campos distintos: GraphQL deja que el cliente web pida exactamente eso en una sola petición. Su riesgo propio es una consulta anidada a propósito para tumbar el servidor; lo cortamos con profundidad máxima 6 y con el permiso revisado tanto en la ruta (solo nutricionista) como en el servicio.
+
 ### 7 · Los dos proveedores de IA y cómo se cambia de uno a otro
 
 #### Qué elegimos
@@ -269,3 +283,17 @@ Llamar al modelo desde el cliente web, porque la clave quedaría a la vista de c
 #### Por qué
 
 La regla del negocio (qué alimentos existen, cuántos gramos son razonables, cuánto se espera) no debe depender de quién responde. Lo que dice el modelo se revisa con las mismas reglas que valida la API al guardar un consumo, y la persona confirma antes de guardar. Con dos adaptadores detrás de una interfaz, si un proveedor cae, cambia de modelo o deja de ser gratuito, se cambia una variable en Render y la API sigue igual.
+
+### 8 · Qué herramientas MCP y qué dejamos fuera
+
+#### Qué elegimos
+
+Un servidor MCP en la misma API (`/mcp`), con el SDK oficial de Go, y cuatro herramientas sobre los planes: `mis_planes`, `ver_plan`, `solicitar_plan` y `cambiar_estado`. Cada una actúa con el token de la persona y llama al servicio de planes. Para eso las reglas de permiso bajaron del enrutador al servicio (`CambiarEstadoPor`, `CrearPor`), y ahora las usan la API y el MCP.
+
+#### Qué descartamos
+
+Un tercer servicio aparte para el MCP, porque lo que hace la IA no dispararía el aviso por WebSocket, que vive en la API. Las herramientas para borrar un plan, porque no se puede deshacer, y para pagar, porque pediría una tarjeta a través de un asistente.
+
+#### Por qué
+
+Si la regla «solo el nutricionista cambia el estado» se quedaba en el enrutador HTTP, la IA se la saltaba, porque el MCP es otra puerta. En el servicio, la IA no puede más que la persona: un cliente que pide `cambiar_estado` recibe `403` y el plan no cambia, igual que en la API.

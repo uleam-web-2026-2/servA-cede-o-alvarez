@@ -16,6 +16,10 @@ type Sesion struct {
 	Rol       string
 }
 
+// Administra dice si la sesión es del rol que administra el negocio: el
+// nutricionista ve todos los planes y cambia su estado.
+func (s Sesion) Administra() bool { return s.Rol == RolNutricionista }
+
 type datos struct {
 	Nombre string `json:"nombre"`
 	Rol    string `json:"rol"`

@@ -42,6 +42,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
       // estado_cambiado refresca además su menú.
       void queryClient.invalidateQueries({ queryKey: claves.todosLosPlanes });
       void queryClient.invalidateQueries({ queryKey: claves.planesAlimenticios });
+      void queryClient.invalidateQueries({ queryKey: ['reporte'] });
       void queryClient.invalidateQueries({ queryKey: claves.plan(aviso.id) });
       void queryClient.invalidateQueries({ queryKey: claves.pago(aviso.id) });
 

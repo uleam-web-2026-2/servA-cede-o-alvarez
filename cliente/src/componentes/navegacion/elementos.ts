@@ -1,6 +1,7 @@
 import {
   Activity,
   Apple,
+  ChartColumn,
   ChartLine,
   ClipboardList,
   FilePlus2,
@@ -36,5 +37,6 @@ export const NAVEGACION: Record<Rol, ElementoNavegacion[]> = {
     { ruta: '/admin/planes', texto: 'Planes', corto: 'Planes', icono: ClipboardList },
     { ruta: '/admin/usuarios', texto: 'Usuarios', corto: 'Usuarios', icono: Users },
     { ruta: '/admin/seguimiento', texto: 'Seguimiento', corto: 'Seguimiento', icono: ChartLine },
+    { ruta: '/admin/reportes', texto: 'Reportes', corto: 'Reportes', icono: ChartColumn },
   ],
 };
