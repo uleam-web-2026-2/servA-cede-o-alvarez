@@ -4,10 +4,12 @@ import { claves } from '../../api/claves';
 import {
   CONSULTA_ALIMENTOS_MAS_CONSUMIDOS,
   CONSULTA_EMBUDO_POR_ORIGEN,
+  CONSULTA_PAGOS_POR_MEDIO,
   CONSULTA_PLANES_POR_ESTADO,
   consultarReporte,
   type AlimentosMasConsumidos,
   type EmbudoPorOrigen,
+  type PagosPorMedio,
   type PlanesPorEstado,
 } from '../../api/reportes';
 import type { EstadoPlan } from '../../api/tipos';
@@ -16,11 +18,12 @@ import { EstadoVacio } from '../../componentes/ui/EstadoVacio';
 import { Select } from '../../componentes/ui/Select';
 import { TablaResponsiva, type Columna } from '../../componentes/ui/TablaResponsiva';
 import { Tarjeta } from '../../componentes/ui/Tarjeta';
-import { ETIQUETA_ESTADO, formatearNumero } from '../../utilidades/formato';
+import { ETIQUETA_ESTADO, ETIQUETA_MEDIO, formatearCentavos, formatearNumero } from '../../utilidades/formato';
 import { CabeceraPagina } from '../Cabecera';
 
 type FilaAlimento = AlimentosMasConsumidos['alimentosMasConsumidos'][number];
 type FilaOrigen = EmbudoPorOrigen['embudoPorOrigen'][number];
+type FilaMedio = PagosPorMedio['pagosPorMedio'][number];
 
 const porcentaje = new Intl.NumberFormat('es-EC', { style: 'percent', maximumFractionDigits: 0 });
 
@@ -36,6 +39,15 @@ const columnasEmbudo: Columna<FilaOrigen>[] = [
   { clave: 'registrados', titulo: 'Se registraron', numerica: true, celda: (f) => formatearNumero(f.registrados) },
   { clave: 'pagaron', titulo: 'Pagaron con cupón', numerica: true, celda: (f) => formatearNumero(f.pagaronConCupon) },
   { clave: 'conversion', titulo: 'Conversión', numerica: true, celda: (f) => porcentaje.format(f.conversion) },
+];
+
+const columnasMedios: Columna<FilaMedio>[] = [
+  { clave: 'medio', titulo: 'Medio de pago', celda: (f) => ETIQUETA_MEDIO[f.medio] ?? f.medio },
+  { clave: 'aprobados', titulo: 'Aprobados', numerica: true, celda: (f) => formatearNumero(f.aprobados) },
+  { clave: 'porConfirmar', titulo: 'Por confirmar', numerica: true, celda: (f) => formatearNumero(f.porConfirmar) },
+  { clave: 'vencidos', titulo: 'Vencidos', numerica: true, celda: (f) => formatearNumero(f.vencidos) },
+  { clave: 'anulados', titulo: 'Anulados', numerica: true, celda: (f) => formatearNumero(f.anulados) },
+  { clave: 'cobrado', titulo: 'Cobrado', numerica: true, celda: (f) => formatearCentavos(f.montoCobrado) },
 ];
 
 function etiquetaEstado(estado: string): string {
@@ -56,6 +68,10 @@ export function Reportes() {
   const embudo = useQuery({
     queryKey: claves.reporteEmbudo,
     queryFn: () => consultarReporte<EmbudoPorOrigen>(CONSULTA_EMBUDO_POR_ORIGEN),
+  });
+  const medios = useQuery({
+    queryKey: claves.reportePagos,
+    queryFn: () => consultarReporte<PagosPorMedio>(CONSULTA_PAGOS_POR_MEDIO),
   });
 
   return (
@@ -132,6 +148,19 @@ export function Reportes() {
           {(datos) => (
             <TablaResponsiva descripcion="Llegadas por origen" columnas={columnasEmbudo} filas={datos.embudoPorOrigen} claveFila={(f) => f.origen} />
           )}
+        </BloqueConsulta>
+      </Tarjeta>
+
+      <Tarjeta titulo="Pagos por medio">
+        <p className="texto-suave">Tarjeta, efectivo en el local y DeUna: cuántos pagos se aprobaron, cuántos esperan confirmación y cuánto se cobró.</p>
+        <BloqueConsulta
+          consulta={medios}
+          textoCarga="Cargando los pagos por medio…"
+          tituloError="No pudimos cargar los pagos por medio"
+          esVacio={(datos) => datos.pagosPorMedio.every((m) => m.aprobados + m.porConfirmar + m.vencidos + m.anulados + m.rechazados === 0)}
+          vacio={<EstadoVacio titulo="Todavía no hay pagos" descripcion="Cuando tus clientes paguen sus planes, verás aquí cada medio de pago." />}
+        >
+          {(datos) => <TablaResponsiva descripcion="Pagos por medio" columnas={columnasMedios} filas={datos.pagosPorMedio} claveFila={(f) => f.medio} />}
         </BloqueConsulta>
       </Tarjeta>
     </div>

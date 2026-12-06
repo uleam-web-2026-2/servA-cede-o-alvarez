@@ -328,6 +328,24 @@ ALTER TABLE planes_alimenticios DROP CONSTRAINT IF EXISTS planes_alimenticios_es
 ALTER TABLE planes_alimenticios ADD CONSTRAINT planes_alimenticios_estado_check
     CHECK (estado IN ('solicitado', 'en_revision', 'activo', 'pagada', 'finalizado', 'cancelado'));
 
+-- ===== db/migraciones/023_pago_deuna.sql =====
+-- Cambio del cliente · Pago con DeUna: el sistema muestra la referencia del
+-- pago, la persona transfiere desde su celular y el nutricionista confirma con
+-- el número de comprobante. Si nadie confirma en 24 horas, el pago se vence.
+-- Es idempotente: se puede aplicar más de una vez.
+
+ALTER TABLE solicitudes_pago DROP CONSTRAINT IF EXISTS solicitudes_pago_medio_check;
+ALTER TABLE solicitudes_pago ADD CONSTRAINT solicitudes_pago_medio_check
+    CHECK (medio IN ('tarjeta', 'efectivo', 'deuna'));
+
+-- La referencia que la persona escribe al transferir. Solo la tiene DeUna.
+ALTER TABLE solicitudes_pago ADD COLUMN IF NOT EXISTS referencia text NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS solicitudes_pago_referencia_unica
+    ON solicitudes_pago (referencia) WHERE referencia <> '';
+
+-- El número de comprobante con que el nutricionista confirma la transferencia.
+ALTER TABLE solicitudes_pago ADD COLUMN IF NOT EXISTS comprobante text NOT NULL DEFAULT '';
+
 -- ######## 2. Usuarios con mínimo privilegio ########
 -- La contraseña de cada rol sale de .env.compose (API_DB_PASSWORD, CLAVE_COLA);
 -- nunca está en el repositorio. Aquí se muestra con un marcador.

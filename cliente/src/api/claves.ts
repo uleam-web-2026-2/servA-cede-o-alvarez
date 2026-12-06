@@ -15,6 +15,7 @@ export const claves = {
   reportePlanesPorEstado: ['reporte', 'planes-por-estado'] as const,
   reporteAlimentos: (limite: number) => ['reporte', 'alimentos', limite] as const,
   reporteEmbudo: ['reporte', 'embudo'] as const,
+  reportePagos: ['reporte', 'pagos-por-medio'] as const,
   fichasClientes: ['fichas-clientes'] as const,
   objetivos: (usuarioId?: number) => ['objetivos', usuarioId ?? 'todos'] as const,
   alimentos: ['alimentos'] as const,

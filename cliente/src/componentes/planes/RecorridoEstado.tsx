@@ -1,16 +1,24 @@
 import { Check } from 'lucide-react';
-import { ESTADOS_PLAN, type EstadoPlan } from '../../api/tipos';
+import { RECORRIDO_PLAN, type EstadoPlan } from '../../api/tipos';
 import { ETIQUETA_ESTADO } from '../../utilidades/formato';
 
 /**
  * El recorrido de un plan por la máquina de estados del negocio:
- * solicitado → en revisión → activo → pagada → finalizado.
+ * solicitado → en revisión → activo → pagada → finalizado. Un plan cancelado
+ * salió del recorrido: se dice en texto.
  */
 export function RecorridoEstado({ estado }: { estado: EstadoPlan }) {
-  const actual = ESTADOS_PLAN.indexOf(estado);
+  if (estado === 'cancelado') {
+    return (
+      <p className="aviso aviso--advertencia" role="status">
+        Plan cancelado: se canceló antes de pagarse y queda en el historial.
+      </p>
+    );
+  }
+  const actual = RECORRIDO_PLAN.indexOf(estado);
   return (
     <ol className="recorrido" aria-label={`Etapa del plan: ${ETIQUETA_ESTADO[estado]}`}>
-      {ESTADOS_PLAN.map((paso, indice) => {
+      {RECORRIDO_PLAN.map((paso, indice) => {
         const situacion = indice < actual ? 'hecho' : indice === actual ? 'actual' : 'pendiente';
         return (
           <li

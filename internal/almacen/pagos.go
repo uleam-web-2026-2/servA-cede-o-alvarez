@@ -103,3 +103,13 @@ func (r *PagosGorm) AnularPendientes(ctx context.Context, planID uint) (int64, e
 		Updates(map[string]any{"estado": pagos.EstadoAnulado})
 	return res.RowsAffected, res.Error
 }
+
+var _ pagos.AprobacionConComprobante = (*PagosGorm)(nil)
+
+// AprobarConComprobante aprueba el pago DeUna y guarda el comprobante, solo si sigue pendiente.
+func (r *PagosGorm) AprobarConComprobante(ctx context.Context, id uint, montoCobrado int, comprobante string) (bool, error) {
+	res := r.DB.WithContext(ctx).Model(&pagos.SolicitudPago{}).
+		Where("id = ? AND estado = ?", id, pagos.EstadoPendiente).
+		Updates(map[string]any{"estado": pagos.EstadoAprobado, "monto_cobrado": montoCobrado, "comprobante": comprobante})
+	return res.RowsAffected == 1, res.Error
+}

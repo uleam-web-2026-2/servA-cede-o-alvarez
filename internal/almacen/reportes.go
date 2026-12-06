@@ -61,6 +61,26 @@ func (r *ReportesGorm) AlimentosMasConsumidos(ctx context.Context, limite int) (
 	return filas, err
 }
 
+var _ reportes.RepositorioPagos = (*ReportesGorm)(nil)
+
+// PagosPorMedio cuenta los pagos de cada medio. Un pago pendiente cuya hora
+// ya pasó se cuenta como vencido.
+func (r *ReportesGorm) PagosPorMedio(ctx context.Context) ([]reportes.PagosMedio, error) {
+	var filas []reportes.PagosMedio
+	err := r.DB.WithContext(ctx).Raw(`
+		SELECT medio,
+			count(*) FILTER (WHERE estado = 'aprobado') AS aprobados,
+			count(*) FILTER (WHERE estado = 'pendiente' AND (vence_en IS NULL OR vence_en > now())) AS por_confirmar,
+			count(*) FILTER (WHERE estado = 'vencido' OR (estado = 'pendiente' AND vence_en <= now())) AS vencidos,
+			count(*) FILTER (WHERE estado = 'anulado') AS anulados,
+			count(*) FILTER (WHERE estado = 'rechazado') AS rechazados,
+			COALESCE(sum(monto_cobrado) FILTER (WHERE estado = 'aprobado'), 0) AS monto_cobrado
+		FROM solicitudes_pago
+		GROUP BY medio
+		ORDER BY medio`).Scan(&filas).Error
+	return filas, err
+}
+
 func (r *ReportesGorm) EmbudoPorOrigen(ctx context.Context) ([]reportes.OrigenEmbudo, error) {
 	var filas []reportes.OrigenEmbudo
 	err := r.DB.WithContext(ctx).Raw(`

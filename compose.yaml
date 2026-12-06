@@ -16,6 +16,7 @@ services:
       - ./db/migraciones/020_catalogo_alimentos.sql:/docker-entrypoint-initdb.d/008_catalogo_alimentos.sql:ro
       - ./db/migraciones/021_estado_pagada.sql:/docker-entrypoint-initdb.d/009_estado_pagada.sql:ro
       - ./db/migraciones/022_pagos_efectivo_y_cancelacion.sql:/docker-entrypoint-initdb.d/010_pagos_efectivo_y_cancelacion.sql:ro
+      - ./db/migraciones/023_pago_deuna.sql:/docker-entrypoint-initdb.d/011_pago_deuna.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d deficit_calorico"]
       interval: 5s
@@ -39,6 +40,7 @@ services:
       - ./db/migraciones/020_catalogo_alimentos.sql:/migraciones/020_catalogo_alimentos.sql:ro
       - ./db/migraciones/021_estado_pagada.sql:/migraciones/021_estado_pagada.sql:ro
       - ./db/migraciones/022_pagos_efectivo_y_cancelacion.sql:/migraciones/022_pagos_efectivo_y_cancelacion.sql:ro
+      - ./db/migraciones/023_pago_deuna.sql:/migraciones/023_pago_deuna.sql:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
@@ -53,6 +55,7 @@ services:
         -f /migraciones/020_catalogo_alimentos.sql
         -f /migraciones/021_estado_pagada.sql
         -f /migraciones/022_pagos_efectivo_y_cancelacion.sql
+        -f /migraciones/023_pago_deuna.sql
         -c "SELECT 1 FROM pg_roles WHERE rolname = '$${API_DB_USER}'" | grep -q 1 || PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "CREATE ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         && PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h db -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c "ALTER ROLE $${API_DB_USER} LOGIN PASSWORD '$${API_DB_PASSWORD}';"
         -c "GRANT CONNECT ON DATABASE $${POSTGRES_DB} TO $${API_DB_USER};"

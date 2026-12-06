@@ -111,6 +111,28 @@ func (r *raiz) EmbudoPorOrigen(ctx context.Context) ([]*origenEmbudo, error) {
 	return salida, nil
 }
 
+func (r *raiz) PagosPorMedio(ctx context.Context) ([]*pagosMedio, error) {
+	lista, err := r.s.PagosPorMedio(ctx, quien(ctx))
+	if err != nil {
+		return nil, err
+	}
+	salida := make([]*pagosMedio, 0, len(lista))
+	for _, p := range lista {
+		salida = append(salida, &pagosMedio{p: p})
+	}
+	return salida, nil
+}
+
+type pagosMedio struct{ p reportes.PagosMedio }
+
+func (p *pagosMedio) Medio() string       { return p.p.Medio }
+func (p *pagosMedio) Aprobados() int32    { return int32(p.p.Aprobados) }
+func (p *pagosMedio) PorConfirmar() int32 { return int32(p.p.PorConfirmar) }
+func (p *pagosMedio) Vencidos() int32     { return int32(p.p.Vencidos) }
+func (p *pagosMedio) Anulados() int32     { return int32(p.p.Anulados) }
+func (p *pagosMedio) Rechazados() int32   { return int32(p.p.Rechazados) }
+func (p *pagosMedio) MontoCobrado() int32 { return int32(p.p.MontoCobrado) }
+
 type estadoPlanes struct {
 	s *reportes.Servicio
 	e reportes.EstadoCantidad

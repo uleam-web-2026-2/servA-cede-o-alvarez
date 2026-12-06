@@ -90,3 +90,8 @@ export function pagarPlan(id: number, pago: NuevoPago): Promise<Pago> {
 export function verPagoPlan(id: number): Promise<Pago> {
   return pedir<Pago>(`/planes/${id}/pago`);
 }
+
+/** El nutricionista confirma el pago: en efectivo sin comprobante; con DeUna, con el número de comprobante. */
+export function confirmarPagoPlan(id: number, comprobante?: string): Promise<Pago> {
+  return pedir<Pago>(`/planes/${id}/pago/confirmar`, { metodo: 'POST', cuerpo: comprobante ? { comprobante } : {} });
+}

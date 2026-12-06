@@ -166,7 +166,10 @@ func main() {
 	(&transporte.Asistente{Asistente: ayudante, Limite: cfg.LimiteIA}).Rutas(r, tokens)
 
 	// Reportes por GraphQL: solo el nutricionista, con límite de profundidad.
-	servicioReportes := reportes.NuevoServicio(&almacen.ReportesGorm{DB: db})
+	repoReportes := &almacen.ReportesGorm{DB: db}
+	servicioReportes := reportes.NuevoServicio(repoReportes)
+	// Cambio del cliente: los reportes distinguen el medio de pago.
+	servicioReportes.ContarPagosCon(repoReportes)
 	reportesgql.Rutas(r, tokens, servicioReportes)
 
 	// MCP: otra puerta al mismo servicio de planes, con el mismo token. Va en

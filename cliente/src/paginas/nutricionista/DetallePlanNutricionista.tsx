@@ -8,6 +8,7 @@ import { claves } from '../../api/claves';
 import { mensajeDeError } from '../../api/cliente-http';
 import { actualizarPlan, borrarPlan, cambiarEstadoPlan, verPlan } from '../../api/planes';
 import type { EstadoPlan as Estado, Plan } from '../../api/tipos';
+import { ConfirmarPago } from '../../componentes/planes/ConfirmarPago';
 import { GestionComidasDelPlan } from '../../componentes/planes/GestionComidasDelPlan';
 import { RecorridoEstado } from '../../componentes/planes/RecorridoEstado';
 import { BloqueConsulta } from '../../componentes/ui/BloqueConsulta';
@@ -73,10 +74,25 @@ function EditarPlan({ plan }: { plan: Plan }) {
   );
 }
 
+/** Un plan se puede cancelar mientras no esté pagado (la misma regla de la API). */
+const SE_PUEDE_CANCELAR: Estado[] = ['solicitado', 'en_revision', 'activo'];
+
 function AvanzarEstado({ plan }: { plan: Plan }) {
   const refrescar = useRefrescarPlanes();
+  const queryClient = useQueryClient();
   const { mostrar } = useToasts();
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
   const siguiente = siguienteEstado(plan.Estado);
+  const cancelar = useMutation({
+    mutationFn: () => cambiarEstadoPlan(plan.ID, 'cancelado'),
+    onSuccess: (actualizado) => {
+      setConfirmandoCancelar(false);
+      refrescar(actualizado);
+      void queryClient.invalidateQueries({ queryKey: claves.pago(plan.ID) });
+      mostrar({ tipo: 'exito', titulo: 'El plan se canceló', detalle: 'Si tenía un pago por confirmar, ese pago quedó anulado.' });
+    },
+    onError: () => setConfirmandoCancelar(false),
+  });
   const avanzar = useMutation({
     mutationFn: (estado: Estado) => cambiarEstadoPlan(plan.ID, estado),
     onSuccess: (actualizado) => {
@@ -89,9 +105,15 @@ function AvanzarEstado({ plan }: { plan: Plan }) {
     <div className="avanzar-estado">
       <RecorridoEstado estado={plan.Estado} />
       {plan.Estado === 'activo' ? (
-        <p className="texto-suave">
-          Esperando la confirmación del pago del cliente. Cuando se apruebe, el plan pasará automáticamente a «Pagada».
-        </p>
+        <ConfirmarPago
+          planId={plan.ID}
+          alConfirmar={() => {
+            void queryClient.invalidateQueries({ queryKey: claves.plan(plan.ID) });
+            refrescar();
+          }}
+        />
+      ) : plan.Estado === 'cancelado' ? (
+        <p className="texto-suave">El plan está cancelado: queda en el historial y no se puede pagar.</p>
       ) : siguiente ? (
         <Boton onClick={() => avanzar.mutate(siguiente)} cargando={avanzar.isPending} textoCargando="Cambiando estado…">
           Pasar a «{ETIQUETA_ESTADO[siguiente]}»
@@ -104,6 +126,26 @@ function AvanzarEstado({ plan }: { plan: Plan }) {
           {mensajeDeError(avanzar.error)}
         </p>
       )}
+      {SE_PUEDE_CANCELAR.includes(plan.Estado) && (
+        <Boton variante="fantasma" onClick={() => setConfirmandoCancelar(true)}>
+          Cancelar plan
+        </Boton>
+      )}
+      {cancelar.isError && (
+        <p className="aviso aviso--error" role="alert">
+          {mensajeDeError(cancelar.error)}
+        </p>
+      )}
+      <ModalConfirmacion
+        abierto={confirmandoCancelar}
+        titulo="¿Cancelar este plan?"
+        descripcion={`«${plan.Nombre}» pasará a «Cancelado». Si tiene un pago por confirmar, ese pago quedará anulado.`}
+        textoConfirmar="Cancelar plan"
+        peligro
+        procesando={cancelar.isPending}
+        alConfirmar={() => cancelar.mutate()}
+        alCancelar={() => setConfirmandoCancelar(false)}
+      />
     </div>
   );
 }

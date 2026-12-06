@@ -3,6 +3,7 @@ package pagos
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -58,7 +59,7 @@ func (m *Manejador) ver(w http.ResponseWriter, r *http.Request) {
 		respuesta.Error(w, http.StatusUnauthorized, "sin_sesion", "inicie sesión")
 		return
 	}
-	v, err := m.Servicio.Ver(r.Context(), uint(id), s.Nombre)
+	v, err := m.Servicio.VerComo(r.Context(), uint(id), planes.Visor{Cuenta: s.Nombre, VeTodo: s.Administra()})
 	if err != nil {
 		m.error(w, err)
 		return
@@ -66,7 +67,8 @@ func (m *Manejador) ver(w http.ResponseWriter, r *http.Request) {
 	respuesta.Exito(w, http.StatusOK, v)
 }
 
-// confirmar: el nutricionista confirma el pago en efectivo, sin comprobante.
+// confirmar: el nutricionista confirma el pago en efectivo (sin comprobante) o
+// con DeUna (con el número de comprobante de la transferencia).
 func (m *Manejador) confirmar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseUint(chi.URLParam(r, "id"), 10, 32)
 	if err != nil || id == 0 {
@@ -78,7 +80,15 @@ func (m *Manejador) confirmar(w http.ResponseWriter, r *http.Request) {
 		respuesta.Error(w, http.StatusUnauthorized, "sin_sesion", "inicie sesión")
 		return
 	}
-	v, err := m.Servicio.Confirmar(r.Context(), uint(id), planes.Visor{Cuenta: s.Nombre, VeTodo: s.Administra()})
+	// El cuerpo es opcional: el efectivo no lleva comprobante; DeUna, sí.
+	var cuerpo struct {
+		Comprobante string `json:"comprobante"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&cuerpo); err != nil && !errors.Is(err, io.EOF) {
+		respuesta.Error(w, http.StatusBadRequest, "json_invalido", "el cuerpo no es JSON válido")
+		return
+	}
+	v, err := m.Servicio.ConfirmarConComprobante(r.Context(), uint(id), planes.Visor{Cuenta: s.Nombre, VeTodo: s.Administra()}, cuerpo.Comprobante)
 	if err != nil {
 		m.error(w, err)
 		return
@@ -100,6 +110,8 @@ func (m *Manejador) error(w http.ResponseWriter, err error) {
 		respuesta.Error(w, http.StatusConflict, "pago_ya_confirmado", err.Error())
 	case errors.Is(err, ErrSeConfirmaSolo):
 		respuesta.Error(w, http.StatusConflict, "pago_con_tarjeta", err.Error())
+	case errors.Is(err, ErrFaltaComprobante):
+		respuesta.Error(w, http.StatusUnprocessableEntity, "comprobante_requerido", err.Error())
 	case errors.Is(err, ErrMedioNoPermitido):
 		respuesta.Error(w, http.StatusUnprocessableEntity, "medio_no_permitido", err.Error())
 	case errors.Is(err, ErrNoEsDueno):

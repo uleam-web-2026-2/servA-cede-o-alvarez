@@ -19,12 +19,16 @@ const (
 	EstadoAnulado = "anulado"
 
 	// Medios de pago. La tarjeta la resuelve el microservicio de pagos; el
-	// efectivo lo confirma el nutricionista en el local, sin comprobante.
+	// efectivo lo confirma el nutricionista en el local, sin comprobante; DeUna
+	// lo confirma el nutricionista con el número de comprobante de la transferencia.
 	MedioTarjeta  = "tarjeta"
 	MedioEfectivo = "efectivo"
+	MedioDeUna    = "deuna"
 
 	// VigenciaEfectivo: si nadie confirma el pago en efectivo en 2 horas, se vence.
 	VigenciaEfectivo = 2 * time.Hour
+	// VigenciaDeUna: si nadie confirma la transferencia en 24 horas, se vence.
+	VigenciaDeUna = 24 * time.Hour
 )
 
 type SolicitudPago struct {
@@ -41,6 +45,10 @@ type SolicitudPago struct {
 	// pago que confirma una persona; la tarjeta no vence (nil).
 	Medio   string     `gorm:"not null;default:'tarjeta'" json:"medio"`
 	VenceEn *time.Time `json:"vence_en,omitempty"`
+	// Referencia: el código que la persona escribe al transferir con DeUna.
+	// Comprobante: el número con que el nutricionista confirma esa transferencia.
+	Referencia  string `gorm:"not null;default:''" json:"referencia,omitempty"`
+	Comprobante string `gorm:"not null;default:''" json:"comprobante,omitempty"`
 }
 
 func (SolicitudPago) TableName() string { return "solicitudes_pago" }
@@ -62,7 +70,7 @@ type CobroResuelto struct {
 }
 
 type PagoNuevo struct {
-	// Medio: "tarjeta" (por defecto) o "efectivo". El efectivo no lleva tarjeta.
+	// Medio: "tarjeta" (por defecto), "efectivo" o "deuna". Solo la tarjeta lleva tarjeta.
 	Medio   string `json:"medio"`
 	Tarjeta string `json:"tarjeta"`
 	Cupon   string `json:"cupon"`
@@ -83,6 +91,12 @@ type Confirmaciones interface {
 	CerrarPendiente(ctx context.Context, id uint, estado string, montoCobrado int) (bool, error)
 	// AnularPendientes anula los pagos por confirmar del plan, de cualquier medio.
 	AnularPendientes(ctx context.Context, planID uint) (int64, error)
+}
+
+// AprobacionConComprobante aprueba un pago DeUna guardando el número de
+// comprobante, solo si sigue pendiente. La implementa el almacén de pagos.
+type AprobacionConComprobante interface {
+	AprobarConComprobante(ctx context.Context, id uint, montoCobrado int, comprobante string) (bool, error)
 }
 
 type Repositorio interface {
@@ -116,5 +130,7 @@ var (
 	// ErrSeConfirmaSolo: un pago con tarjeta lo resuelve la pasarela, no una persona (409).
 	ErrSeConfirmaSolo = errors.New("un pago con tarjeta se confirma solo, por la pasarela")
 	// ErrMedioNoPermitido: el medio de pago no existe (422).
-	ErrMedioNoPermitido = errors.New("el medio de pago debe ser tarjeta o efectivo")
+	ErrMedioNoPermitido = errors.New("el medio de pago debe ser tarjeta, efectivo o deuna")
+	// ErrFaltaComprobante: DeUna se confirma con el número de comprobante (422).
+	ErrFaltaComprobante = errors.New("indique el número de comprobante de la transferencia (de 4 a 40 letras o números)")
 )

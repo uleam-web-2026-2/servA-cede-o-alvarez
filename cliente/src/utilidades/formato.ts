@@ -72,6 +72,13 @@ export const ETIQUETA_ESTADO: Record<EstadoPlan, string> = {
   activo: 'Activo',
   pagada: 'Pagada',
   finalizado: 'Finalizado',
+  cancelado: 'Cancelado',
+};
+
+export const ETIQUETA_MEDIO: Record<string, string> = {
+  tarjeta: 'Tarjeta',
+  efectivo: 'Efectivo en el local',
+  deuna: 'DeUna',
 };
 
 export const DESCRIPCION_ESTADO: Record<EstadoPlan, string> = {
@@ -80,6 +87,7 @@ export const DESCRIPCION_ESTADO: Record<EstadoPlan, string> = {
   activo: 'Tu plan está listo. Completa el pago de prueba para habilitarlo.',
   pagada: 'El pago fue aprobado y el plan está habilitado.',
   finalizado: 'El plan terminó y queda en tu historial.',
+  cancelado: 'El plan se canceló antes de pagarse y queda en tu historial.',
 };
 
 const SIGUIENTE: Record<EstadoPlan, EstadoPlan | null> = {
@@ -88,6 +96,7 @@ const SIGUIENTE: Record<EstadoPlan, EstadoPlan | null> = {
   activo: 'pagada',
   pagada: 'finalizado',
   finalizado: null,
+  cancelado: null,
 };
 
 /** La única transición válida desde un estado (la misma máquina de estados de la API). */

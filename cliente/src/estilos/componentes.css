@@ -224,6 +224,11 @@
   color: var(--estado-finalizado-texto);
 }
 
+.estado--cancelado {
+  background: var(--estado-cancelado-fondo);
+  color: var(--estado-cancelado-texto);
+}
+
 /* Recorrido del plan: el elemento propio de la interfaz */
 .recorrido {
   list-style: none;
