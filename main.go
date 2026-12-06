@@ -36,10 +36,6 @@ import (
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/transporte"
 )
 
-// origenFront es el único front que puede leer las respuestas (CORS) y
-// abrir el WebSocket. Se escribe una vez, igual que en la barra del navegador.
-const origenFront = "http://localhost:5173"
-
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	reset := flag.Bool("reset", false, "borra las tablas y arranca con la base vacia")
@@ -89,7 +85,7 @@ func main() {
 	// CORS debe ejecutarse antes del guardia para responder las peticiones
 	// OPTIONS del navegador sin exigir un token.
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins: []string{origenFront},
+		AllowedOrigins: []string{cfg.OrigenFront},
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
 		AllowedHeaders: []string{"Authorization", "Content-Type"},
 		MaxAge:         300,
@@ -136,7 +132,7 @@ func main() {
 	servicioPlanes := planes.NuevoServicio(repoPlanes)
 	// Los avisos: el servicio le avisa al dueño cuando cambia su plan, y al rol
 	// que administra (nutricionista) cuando llega un plan nuevo.
-	avisos := transporte.NuevosAvisos(tokens, origenFront, sesion.RolNutricionista)
+	avisos := transporte.NuevosAvisos(tokens, cfg.OrigenFront, sesion.RolNutricionista)
 	servicioPlanes.AvisarCon(avisos)
 	planes.NuevoManejador(servicioPlanes).Rutas(r, tokens)
 	repoPagos := &almacen.PagosGorm{DB: db}

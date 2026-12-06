@@ -22,7 +22,8 @@ type Config struct {
 	// TiempoEspera, para que la API alcance a responder el 503 con su mensaje.
 	TiempoIA time.Duration
 	// LimiteIA es cuántas veces por hora puede usar el asistente cada usuario (1 a 20).
-	LimiteIA int
+	LimiteIA    int
+	OrigenFront string
 }
 
 func Cargar() (Config, error) {
@@ -88,6 +89,10 @@ func Cargar() (Config, error) {
 	c.LimiteIA, err = strconv.Atoi(limite)
 	if err != nil || c.LimiteIA < 1 || c.LimiteIA > 20 {
 		return c, fmt.Errorf("LIMITE_IA_POR_HORA debe ser un entero de 1 a 20, llego %q", limite)
+	}
+	c.OrigenFront = os.Getenv("ORIGEN_FRONT")
+	if c.OrigenFront == "" {
+		c.OrigenFront = "http://localhost:5173"
 	}
 	return c, nil
 }
