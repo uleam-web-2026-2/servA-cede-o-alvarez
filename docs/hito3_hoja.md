@@ -180,7 +180,7 @@ query EmbudoPorOrigen {
 | `solicitar_plan` | Crea una solicitud de plan: el cliente, a su nombre; el nutricionista, para el cliente que indique | Sí | `{"nombre": "Plan semanal", "calorias_diarias": 1600}` | — (el cliente no puede crearlo para otra persona: se ignora `usuario_cliente_id`) |
 | `cambiar_estado` | Cambia el estado con la máquina de estados de la API; el dueño recibe el aviso por WebSocket | Sí | `{"id": 7, "estado": "en_revision"}` | El **cliente**: `403` y el plan no cambia |
 
-Quedan fuera borrar un plan (no se deshace) y pagar (pide una tarjeta).
+Quedan fuera borrar un plan (no se deshace). El pago se solicita con tarjeta, efectivo o DeUna según el cambio del cliente documentado en la parte 9.
 
 ## 9 · El cambio del cliente
 
