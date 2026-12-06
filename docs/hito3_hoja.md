@@ -184,7 +184,7 @@ Quedan fuera borrar un plan (no se deshace) y pagar (pide una tarjeta).
 
 ## 9 · El cambio del cliente
 
-- **Pull request:** «Cambio del cliente», de `cambio-del-cliente` hacia `hito3` (la rama principal), abierto sin fusionar: <ENLACE AL PULL REQUEST>.
+- **Pull request:** «Cambio del cliente», de `cambio-del-cliente` hacia `hito3` (la rama principal), abierto sin fusionar: https://github.com/uleam-web-2026-2/servA-cede-o-alvarez/pull/2.
 - **Qué pidió el cliente:** pagar también en efectivo en el local y con DeUna, con vencimiento si nadie confirma (2 horas el efectivo, 24 horas DeUna), y que cancelar un plan con el pago por confirmar anule ese pago.
 - **Cómo quedó en nuestro producto:** el registro que se paga es el plan. Agregamos el estado `cancelado` (desde solicitado, en revisión o activo). El efectivo y DeUna no pasan por el microservicio de pagos: los confirma el nutricionista con `POST /planes/{id}/pago/confirmar` (DeUna con el número de comprobante) y el plan pasa a `pagada` igual que con tarjeta, con el aviso por WebSocket. El vencimiento se decide en el servicio con un reloj que las pruebas adelantan. Los reportes de GraphQL tienen `pagosPorMedio`.
 - **Pruebas:** `TestCriterio8_…` y `TestCriterio9_…` (en `internal/pagos/criterios_test.go`), `TestCriterio1_…`, `TestCriterio2_…`, `TestCriterio4_…` y `TestCriterio5_…` (en `internal/pagos/criterios_deuna_test.go`) y `TestCriterio7_…` (en `internal/reportesgql/criterio7_test.go`). No se modificó ninguna prueba que existiera antes del cambio ni ningún archivo de `pagos/`.
