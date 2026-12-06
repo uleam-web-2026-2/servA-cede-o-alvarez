@@ -76,7 +76,7 @@ describe('asistente de consumos con IA', () => {
   it.each([
     [503, 'ia_no_disponible', 'El asistente no está disponible en este momento. Puedes registrar el consumo a mano.'],
     [429, 'limite_ia', 'Usaste el asistente muchas veces en la última hora. Puedes seguir registrando tus consumos a mano.'],
-    [422, 'frase_no_entendida', 'No entendimos la frase. Intenta con algo como «desayuné dos huevos y un banano».'],
+    [422, 'frase_no_entendida', 'Tu frase no tiene un alimento del catálogo. Intenta de nuevo con algo como «desayuné dos huevos y un banano».'],
   ])('con %i muestra un mensaje para la persona, sin el detalle técnico', async (estado, codigo, mensaje) => {
     apiDelAsistente(() => falla(estado, codigo));
     renderizarApp('/app/consumos', { token: crearToken('cliente') });

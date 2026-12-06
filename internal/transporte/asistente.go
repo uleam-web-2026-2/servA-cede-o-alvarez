@@ -17,7 +17,7 @@ import (
 
 // Mensajes para la persona. El detalle técnico va al registro, nunca aquí.
 const (
-	MensajeNoEntendio     = "No entendimos la frase. Intenta con algo como «desayuné dos huevos y un banano»."
+	MensajeNoEntendio     = "Tu frase no tiene un alimento del catálogo. Intenta de nuevo con algo como «desayuné dos huevos y un banano»."
 	MensajeNoDisponible   = "El asistente no está disponible en este momento. Puedes registrar el consumo a mano."
 	MensajeLimiteSuperado = "Usaste el asistente muchas veces en la última hora. Puedes seguir registrando tus consumos a mano."
 )

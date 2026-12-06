@@ -60,7 +60,7 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   cliente_no_existe: 'No encontramos la ficha de cliente para este plan.',
   sin_perfil: 'Tu cuenta todavía no tiene un perfil de cliente. Pídele a tu nutricionista que lo cree.',
   no_encontrado: 'No encontramos ese registro. Puede que se haya eliminado.',
-  frase_no_entendida: 'No entendimos la frase. Intenta con algo como «desayuné dos huevos y un banano».',
+  frase_no_entendida: 'Tu frase no tiene un alimento del catálogo. Intenta de nuevo con algo como «desayuné dos huevos y un banano».',
   ia_no_disponible: 'El asistente no está disponible en este momento. Puedes registrar el consumo a mano.',
   limite_ia: 'Usaste el asistente muchas veces en la última hora. Puedes seguir registrando tus consumos a mano.',
   usuario_existe: 'Ese nombre de usuario ya está en uso. Elige otro.',
