@@ -48,7 +48,7 @@ type (
 	}
 	CambioDeEstado struct {
 		ID     uint   `json:"id" jsonschema:"el número del plan"`
-		Estado string `json:"estado" jsonschema:"el estado nuevo: en_revision, activo o finalizado (pagada solo llega con un pago aprobado)"`
+		Estado string `json:"estado" jsonschema:"el estado nuevo: en_revision o finalizado; activo pasa primero a pagada con un pago aprobado"`
 	}
 	ListaDePlanes struct {
 		Planes []Plan `json:"planes"`
@@ -94,7 +94,7 @@ func Nuevo(s *planes.ServicioPlan) *mcp.Server {
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "cambiar_estado",
-		Description: "Cambia el estado de un plan: solicitado a en_revision, en_revision a activo, activo o pagada a finalizado. Solo un nutricionista. El cliente dueño del plan recibe el aviso en vivo.",
+		Description: "Cambia el estado de un plan: solicitado a en_revision, en_revision a activo y pagada a finalizado. Un plan activo solo puede pasar a pagada mediante un pago aprobado. Solo un nutricionista. El cliente dueño del plan recibe el aviso en vivo.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in CambioDeEstado) (*mcp.CallToolResult, Plan, error) {
 		v := visor(req)
 		p, err := s.CambiarEstadoPor(v, in.ID, strings.TrimSpace(in.Estado))

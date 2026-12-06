@@ -190,7 +190,7 @@ El usuario limitado evita que una inyección pueda borrar tablas, crear roles o 
 
 ### D1 · Por qué WebSocket y no SSE ni sondeo
 
-**Qué avisan y en qué sentido.** Cuando el nutricionista cambia el estado de un plan con `PATCH /planes/{id}` (`solicitado → en_revision → activo → finalizado`), el servidor le avisa al cliente dueño de ese plan con `{"tipo":"estado_cambiado","id":…,"estado":…}`. El aviso va en un solo sentido, del servidor al cliente: la página no manda nada por la conexión (`Conectar` usa `CloseRead`).
+**Qué avisan y en qué sentido.** Cuando cambia el estado de un plan (`solicitado → en_revision → activo → pagada → finalizado`), el servidor le avisa al cliente dueño de ese plan con `{"tipo":"estado_cambiado","id":…,"estado":…}`. El aviso va en un solo sentido, del servidor al cliente: la página no manda nada por la conexión (`Conectar` usa `CloseRead`).
 
 **Por qué no nos basta el sondeo.** Con sondeo, la página tendría que pedir `GET /planes` cada cierto tiempo. El aviso tardaría hasta un intervalo completo (por ejemplo, 30 s), y cada cliente conectado haría esas peticiones aunque su plan no cambie en días: casi todas responderían lo mismo.
 

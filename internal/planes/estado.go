@@ -7,7 +7,7 @@ import "slices"
 var siguientes = map[string][]string{
 	"solicitado":  {"en_revision"},
 	"en_revision": {"activo"},
-	"activo":      {"pagada", "finalizado"},
+	"activo":      {"pagada"},
 	"pagada":      {"finalizado"},
 	"finalizado":  {},
 }

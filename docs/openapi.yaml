@@ -284,7 +284,7 @@ paths:
       operationId: cambiarEstadoPlan
       summary: Cambia el estado de un plan; solo nutricionistas
       description: >-
-        Flujo permitido solicitado → en_revision → activo → finalizado.
+        Flujo permitido solicitado → en_revision → activo → pagada → finalizado.
         solicitado → activo está prohibido y devuelve 422 cuando el token
         es válido y pertenece a un nutricionista. PUT no cambia el estado.
         «pagada» no se asigna por PATCH (422): solo la pone la API al recibir

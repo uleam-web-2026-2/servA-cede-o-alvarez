@@ -71,7 +71,7 @@ El modelo contempla las ocho entidades propuestas y agrega `DetalleComida` como 
 | nutricionista_id | referencia a otra entidad (Usuario) | sí | 2 |
 | nombre | texto | sí | Plan inicial |
 | calorias_diarias | número entero | sí | 1800 |
-| estado | uno de: solicitado, en_revision, activo, finalizado | sí | solicitado |
+| estado | uno de: solicitado, en_revision, activo, pagada, finalizado | sí | solicitado |
 | creado | fecha y hora | sí | 2026-09-30 10:00 |
 
 ### Entidad: Comida
@@ -239,9 +239,10 @@ Diagramamodelocompleto.png
 |----|---|---------------|-----------|
 | solicitado | en_revision | Nutricionista | La solicitud tiene los datos necesarios para revisar el objetivo. |
 | en_revision | activo | Nutricionista | El plan fue elaborado y revisado antes de publicarlo al cliente. |
-| activo | finalizado | Nutricionista | Terminó el período acordado y se registró el cierre del seguimiento. |
+| activo | pagada | Sistema de pagos | El cobro fue aprobado para el plan. |
+| pagada | finalizado | Nutricionista | Terminó el período acordado y se registró el cierre del seguimiento. |
 
-**Transición prohibida y por qué:** de `finalizado` no se vuelve a `activo`; el seguimiento cerrado debe conservarse como historial. Si el cliente necesita otro período, se crea un plan nuevo para no mezclar fechas ni resultados.
+**Transiciones prohibidas y por qué:** un plan `activo` no puede pasar directamente a `finalizado`; primero debe tener el pago aprobado y pasar a `pagada`. De `finalizado` no se vuelve a `activo`; el seguimiento cerrado debe conservarse como historial. Si el cliente necesita otro período, se crea un plan nuevo para no mezclar fechas ni resultados.
 
 ### Diagrama de estados
 

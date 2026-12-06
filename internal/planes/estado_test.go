@@ -11,7 +11,9 @@ func TestPuedePasarRespetaLaMaquinaDeEstados(t *testing.T) {
 	}{
 		{"solicitud pasa a revision", "solicitado", "en_revision", true},
 		{"revision pasa a activo", "en_revision", "activo", true},
-		{"activo pasa a finalizado", "activo", "finalizado", true},
+		{"activo no pasa a finalizado sin pago", "activo", "finalizado", false},
+		{"activo pasa a pagada", "activo", "pagada", true},
+		{"pagada pasa a finalizado", "pagada", "finalizado", true},
 		{"solicitado no salta revision", "solicitado", "activo", false},
 		{"finalizado es un estado final", "finalizado", "activo", false},
 	}

@@ -14,7 +14,7 @@ Aplicaciones Web II (TDI-610) - Aplicacion para el Servidor Web (IS-503)
 
 ## El producto
 
-El negocio ofrece planes de alimentacion para personas que buscan deficit calorico. Un cliente puede tener varios planes, y cada plan pasa por estados como `solicitado`, `en_revision`, `activo` y `finalizado`.
+El negocio ofrece planes de alimentacion para personas que buscan deficit calorico. Un cliente puede tener varios planes, y cada plan pasa por estados como `solicitado`, `en_revision`, `activo`, `pagada` y `finalizado`.
 
 ## Como levantar el servidor
 

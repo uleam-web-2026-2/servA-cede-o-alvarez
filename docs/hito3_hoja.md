@@ -25,6 +25,7 @@ Producto: NutriBalance, planes y seguimiento nutricional
 - **Un pago activo por plan:** el índice único parcial `solicitudes_pago_un_pago_activo` impide dos solicitudes `pendiente` o `aprobado` del mismo plan; un segundo intento responde `409 pago_en_curso`.
 - **Prueba:** `TestMismoPagoDosVecesSeCobraUnaVez`, en `pagos/internal/cobros`. La acompaña `TestCobroCortadoEnProcesandoSeTerminaAlReintentar` (un cobro cortado a mitad de camino se termina con la misma clave y una sola llamada a la pasarela).
 - **Estado pagado:** un plan pasa de `activo` a `pagada` únicamente cuando la API recibe `cobro_resuelto` con estado `aprobado`. Un `PATCH` HTTP no puede asignar manualmente `pagada`.
+- **Cierre condicionado al pago:** un plan `activo` no puede pasar directamente a `finalizado`; primero debe pasar a `pagada` mediante un pago aprobado.
 
 ## Flujo implementado
 

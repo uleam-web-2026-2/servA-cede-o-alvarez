@@ -54,7 +54,7 @@ const MENSAJES_POR_ESTADO: Record<number, string> = {
 // Códigos estables de la API cuya explicación conviene escribir para el usuario.
 const MENSAJES_POR_CODIGO: Record<string, string> = {
   transicion_no_permitida:
-    'Ese cambio de estado no está permitido. Un plan avanza de solicitado a en revisión, luego a activo y por último a finalizado.',
+    'Ese cambio de estado no está permitido. Un plan avanza de solicitado a en revisión, luego a activo, debe tener el pago aprobado y después pasa a finalizado.',
   estado_no_permitido: 'Ese estado no existe para un plan.',
   estado_invalido: 'Ese estado no existe para un plan.',
   cliente_no_existe: 'No encontramos la ficha de cliente para este plan.',

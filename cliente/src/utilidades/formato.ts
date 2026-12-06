@@ -85,7 +85,7 @@ export const DESCRIPCION_ESTADO: Record<EstadoPlan, string> = {
 const SIGUIENTE: Record<EstadoPlan, EstadoPlan | null> = {
   solicitado: 'en_revision',
   en_revision: 'activo',
-  activo: 'finalizado',
+  activo: 'pagada',
   pagada: 'finalizado',
   finalizado: null,
 };

@@ -4,7 +4,7 @@ import { ETIQUETA_ESTADO } from '../../utilidades/formato';
 
 /**
  * El recorrido de un plan por la máquina de estados del negocio:
- * solicitado → en revisión → activo → finalizado.
+ * solicitado → en revisión → activo → pagada → finalizado.
  */
 export function RecorridoEstado({ estado }: { estado: EstadoPlan }) {
   const actual = ESTADOS_PLAN.indexOf(estado);

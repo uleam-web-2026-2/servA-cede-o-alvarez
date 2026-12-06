@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS planes_alimenticios (
     nutricionista_id bigint NOT NULL REFERENCES usuarios(id),
     nombre text NOT NULL,
     calorias_diarias bigint NOT NULL CHECK (calorias_diarias BETWEEN 1200 AND 3000),
-    estado text NOT NULL CHECK (estado IN ('solicitado', 'en_revision', 'activo', 'finalizado')),
+    estado text NOT NULL CHECK (estado IN ('solicitado', 'en_revision', 'activo', 'pagada', 'finalizado')),
     creado timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
