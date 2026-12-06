@@ -88,7 +88,11 @@ function AvanzarEstado({ plan }: { plan: Plan }) {
   return (
     <div className="avanzar-estado">
       <RecorridoEstado estado={plan.Estado} />
-      {siguiente ? (
+      {plan.Estado === 'activo' ? (
+        <p className="texto-suave">
+          Esperando la confirmación del pago del cliente. Cuando se apruebe, el plan pasará automáticamente a «Pagada».
+        </p>
+      ) : siguiente ? (
         <Boton onClick={() => avanzar.mutate(siguiente)} cargando={avanzar.isPending} textoCargando="Cambiando estado…">
           Pasar a «{ETIQUETA_ESTADO[siguiente]}»
         </Boton>
