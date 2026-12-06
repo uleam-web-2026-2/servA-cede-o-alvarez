@@ -11,6 +11,9 @@ info:
     identifier: UNLICENSED
 servers:
   - url: http://127.0.0.1:8080
+    description: Desarrollo local
+  - url: https://nutribalance-api-56gx.onrender.com
+    description: Producción en Render
 security:
   - sesion: []
 paths:

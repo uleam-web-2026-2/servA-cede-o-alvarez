@@ -44,6 +44,25 @@ El servidor responde en `http://localhost:8080`.
 
 Requisitos: Go 1.27.1 o superior, PostgreSQL y sqlc 1.31.1 para regenerar el adaptador.
 
+## Despliegue
+
+La versión publicada usa tres servicios en Render desde la rama `hito3`:
+
+- Cliente estático: https://nutribalance-cliente.onrender.com
+- API: https://nutribalance-api-56gx.onrender.com
+- Microservicio de pagos: https://nutribalance-pagos.onrender.com
+
+Las bases de producción son PostgreSQL en Neon: `my-first-project` para la API y
+`nutribalance-pagos` para pagos. Los secretos se configuran únicamente en Render.
+
+Variables principales de la API: `DATABASE_URL`, `PUERTO`, `ORIGEN_FRONT`,
+`CLAVE_FIRMA`, `CLIENTE_DEMO_CLAVE`, `CLIENTE_DOS_DEMO_CLAVE`,
+`NUTRICIONISTA_DEMO_CLAVE`, `AUTO_MIGRATE`, `TIEMPO_ESPERA_SEGUNDOS`,
+`LIMITE_IA_POR_HORA`, `PROVEEDOR_IA`, `GEMINI_API_KEY` y `GROQ_API_KEY`.
+Pagos usa `PAGOS_DATABASE_URL` y `COLA_URL`. El cliente usa las variables
+`VITE_API_URL`, `VITE_WS_URL`, `VITE_URL_PUBLICA`, `VITE_CUPON_BIENVENIDA` y
+`VITE_CF_ANALYTICS_TOKEN`.
+
 ## Base de datos
 
 La base usa GORM y PostgreSQL. Además de `clientes`, `planes` y `cuentas`, la migración `db/migraciones/014_modelo_completo.sql` crea usuarios, objetivos, alimentos, comidas y seguimiento. La migración `015_unificar_planes.sql` convierte `planes` en la única fuente para el flujo de estados y la vista completa. sqlc y el repositorio de seguimiento consultan esa misma tabla.

@@ -162,7 +162,7 @@ La búsqueda produjo 19 coincidencias en el código Go. De ellas, 11 corresponde
 
 ### D2 · El origen que puede leer nuestras respuestas
 
-Permitimos únicamente `http://localhost:5173`, que es el origen del frontend local. Cuando publiquemos el frontend, cambiaremos la lista por el origen real de producción, previsto como `https://deficit-calorico.vercel.app`; no mantendremos ambos orígenes sin una necesidad concreta. No usamos `*` porque permitiría que cualquier frontend leyera respuestas de la API. CORS está registrado inmediatamente después de crear el router, antes del guardia y de las rutas, para que las peticiones `OPTIONS` no reciban `401`. Desde `http://malo.example` no se entrega `Access-Control-Allow-Origin`, aunque `curl` puede ejecutar la petición porque no es un navegador.
+El origen permitido sale de `ORIGEN_FRONT`: en local es `http://localhost:5173` y en producción es `https://nutribalance-cliente.onrender.com`. Se mantiene una sola dirección, sin `/` final y sin `*`, porque permitiría que cualquier frontend leyera respuestas de la API. CORS está registrado inmediatamente después de crear el router, antes del guardia y de las rutas, para que las peticiones `OPTIONS` no reciban `401`. Desde `http://malo.example` no se entrega `Access-Control-Allow-Origin`, aunque `curl` puede ejecutar la petición porque no es un navegador.
 
 ### D3 · El límite del login
 
