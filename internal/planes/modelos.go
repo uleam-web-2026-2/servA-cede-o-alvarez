@@ -37,6 +37,7 @@ var estadosValidos = map[string]bool{
 	"activo":      true,
 	"pagada":      true,
 	"finalizado":  true,
+	"cancelado":   true,
 }
 
 func (Cliente) TableName() string {

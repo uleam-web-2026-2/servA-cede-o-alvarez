@@ -24,7 +24,28 @@ type Quien struct {
 
 // EstadosPlan en el orden de la máquina de estados, para que el reporte los
 // muestre todos, también los que tienen cero planes.
-var EstadosPlan = []string{"solicitado", "en_revision", "activo", "pagada", "finalizado"}
+var EstadosPlan = []string{"solicitado", "en_revision", "activo", "pagada", "finalizado", "cancelado"}
+
+// MediosPago en el orden en que se muestran, también los que no tienen pagos.
+var MediosPago = []string{"tarjeta", "efectivo", "deuna"}
+
+// PagosMedio resume los pagos de un medio. Un pago por confirmar que ya pasó
+// su hora cuenta como vencido aunque nadie lo haya consultado todavía.
+type PagosMedio struct {
+	Medio        string
+	Aprobados    int
+	PorConfirmar int
+	Vencidos     int
+	Anulados     int
+	Rechazados   int
+	// MontoCobrado: suma de los pagos aprobados, en centavos.
+	MontoCobrado int
+}
+
+// RepositorioPagos es aparte de Repositorio para no cambiar esa interfaz.
+type RepositorioPagos interface {
+	PagosPorMedio(ctx context.Context) ([]PagosMedio, error)
+}
 
 type EstadoCantidad struct {
 	Estado   string
@@ -69,9 +90,40 @@ type Repositorio interface {
 	EmbudoPorOrigen(ctx context.Context) ([]OrigenEmbudo, error)
 }
 
-type Servicio struct{ repo Repositorio }
+type Servicio struct {
+	repo  Repositorio
+	pagos RepositorioPagos
+}
 
 func NuevoServicio(repo Repositorio) *Servicio { return &Servicio{repo: repo} }
+
+// ContarPagosCon conecta el reporte de pagos por medio.
+func (s *Servicio) ContarPagosCon(r RepositorioPagos) { s.pagos = r }
+
+// PagosPorMedio devuelve tarjeta, efectivo y DeUna, en ese orden, también los
+// que no tienen pagos.
+func (s *Servicio) PagosPorMedio(ctx context.Context, q Quien) ([]PagosMedio, error) {
+	if err := permitir(q); err != nil {
+		return nil, err
+	}
+	porMedio := map[string]PagosMedio{}
+	if s.pagos != nil {
+		contados, err := s.pagos.PagosPorMedio(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range contados {
+			porMedio[c.Medio] = c
+		}
+	}
+	salida := make([]PagosMedio, 0, len(MediosPago))
+	for _, medio := range MediosPago {
+		fila := porMedio[medio]
+		fila.Medio = medio
+		salida = append(salida, fila)
+	}
+	return salida, nil
+}
 
 func permitir(q Quien) error {
 	if !q.Administra {
@@ -80,7 +132,7 @@ func permitir(q Quien) error {
 	return nil
 }
 
-// PlanesPorEstado devuelve los cinco estados, en orden, con su cantidad.
+// PlanesPorEstado devuelve todos los estados, en orden, con su cantidad.
 func (s *Servicio) PlanesPorEstado(ctx context.Context, q Quien) ([]EstadoCantidad, error) {
 	if err := permitir(q); err != nil {
 		return nil, err

@@ -15,6 +15,8 @@ type Query {
   alimentosMasConsumidos(limite: Int = 5): [AlimentoConsumido!]!
   "Por cada origen de la red social (?ref=): cuántas personas se registraron y cuántas pagaron con el cupón."
   embudoPorOrigen: [OrigenEmbudo!]!
+  "Los pagos de cada medio (tarjeta, efectivo, deuna), también los que no tienen pagos."
+  pagosPorMedio: [PagosMedio!]!
 }
 
 type EstadoPlanes {
@@ -62,4 +64,19 @@ type OrigenEmbudo {
   pagaronConCupon: Int!
   "pagaronConCupon / registrados, de 0 a 1."
   conversion: Float!
+}
+
+type PagosMedio {
+  "tarjeta, efectivo o deuna."
+  medio: String!
+  aprobados: Int!
+  "Pagos pendientes que todavía están a tiempo de confirmarse."
+  porConfirmar: Int!
+  "Pagos que nadie confirmó a tiempo (también los pendientes cuya hora ya pasó)."
+  vencidos: Int!
+  "Pagos anulados porque el plan se canceló mientras estaban por confirmar."
+  anulados: Int!
+  rechazados: Int!
+  "Suma de los pagos aprobados, en centavos."
+  montoCobrado: Int!
 }

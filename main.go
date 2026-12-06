@@ -139,6 +139,10 @@ func main() {
 	servicioPagos := pagos.NuevoServicio(repoPagos, servicioPlanes)
 	servicioPagos.AvisarCon(avisos)
 	servicioPagos.AnotarEmbudoEn(&almacen.EmbudoGorm{DB: db})
+	// Cambio del cliente: pago en efectivo confirmado por el nutricionista, y
+	// al cancelar un plan se anulan sus pagos por confirmar.
+	servicioPagos.ConfirmarCon(repoPagos)
+	servicioPlanes.AnularPagosCon(repoPagos)
 	pagos.NuevoManejador(servicioPagos).Rutas(r, tokens)
 	repoSeguimiento := &seguimiento.RepositorioGorm{DB: db}
 	servicioSeguimiento := seguimiento.NuevoServicio(repoSeguimiento)
@@ -162,7 +166,10 @@ func main() {
 	(&transporte.Asistente{Asistente: ayudante, Limite: cfg.LimiteIA}).Rutas(r, tokens)
 
 	// Reportes por GraphQL: solo el nutricionista, con límite de profundidad.
-	servicioReportes := reportes.NuevoServicio(&almacen.ReportesGorm{DB: db})
+	repoReportes := &almacen.ReportesGorm{DB: db}
+	servicioReportes := reportes.NuevoServicio(repoReportes)
+	// Cambio del cliente: los reportes distinguen el medio de pago.
+	servicioReportes.ContarPagosCon(repoReportes)
 	reportesgql.Rutas(r, tokens, servicioReportes)
 
 	// MCP: otra puerta al mismo servicio de planes, con el mismo token. Va en

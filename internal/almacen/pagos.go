@@ -64,3 +64,52 @@ func (r *PagosGorm) Resolver(ctx context.Context, resultado pagos.CobroResuelto)
 	}
 	return v, true, nil
 }
+
+var _ pagos.Confirmaciones = (*PagosGorm)(nil)
+
+// Registrar guarda un pago que confirma una persona (efectivo): no escribe en la cola.
+func (r *PagosGorm) Registrar(ctx context.Context, solicitud *pagos.SolicitudPago) error {
+	if err := r.DB.WithContext(ctx).Create(solicitud).Error; err != nil {
+		if esErrorPG(err, codigoValorRepetido) {
+			return pagos.ErrPagoEnCurso
+		}
+		return err
+	}
+	return nil
+}
+
+func (r *PagosGorm) PorConfirmar(ctx context.Context, planID uint) (pagos.SolicitudPago, error) {
+	var v pagos.SolicitudPago
+	err := r.DB.WithContext(ctx).Where("plan_id = ? AND estado = ?", planID, pagos.EstadoPendiente).Order("id DESC").First(&v).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return v, pagos.ErrNoPago
+	}
+	return v, err
+}
+
+// CerrarPendiente cambia el estado solo si el pago sigue pendiente. Con dos
+// peticiones a la vez (confirmar y cancelar), solo una cambia la fila.
+func (r *PagosGorm) CerrarPendiente(ctx context.Context, id uint, estado string, montoCobrado int) (bool, error) {
+	res := r.DB.WithContext(ctx).Model(&pagos.SolicitudPago{}).
+		Where("id = ? AND estado = ?", id, pagos.EstadoPendiente).
+		Updates(map[string]any{"estado": estado, "monto_cobrado": montoCobrado})
+	return res.RowsAffected == 1, res.Error
+}
+
+// AnularPendientes anula los pagos por confirmar de un plan cancelado, de cualquier medio.
+func (r *PagosGorm) AnularPendientes(ctx context.Context, planID uint) (int64, error) {
+	res := r.DB.WithContext(ctx).Model(&pagos.SolicitudPago{}).
+		Where("plan_id = ? AND estado = ?", planID, pagos.EstadoPendiente).
+		Updates(map[string]any{"estado": pagos.EstadoAnulado})
+	return res.RowsAffected, res.Error
+}
+
+var _ pagos.AprobacionConComprobante = (*PagosGorm)(nil)
+
+// AprobarConComprobante aprueba el pago DeUna y guarda el comprobante, solo si sigue pendiente.
+func (r *PagosGorm) AprobarConComprobante(ctx context.Context, id uint, montoCobrado int, comprobante string) (bool, error) {
+	res := r.DB.WithContext(ctx).Model(&pagos.SolicitudPago{}).
+		Where("id = ? AND estado = ?", id, pagos.EstadoPendiente).
+		Updates(map[string]any{"estado": pagos.EstadoAprobado, "monto_cobrado": montoCobrado, "comprobante": comprobante})
+	return res.RowsAffected == 1, res.Error
+}

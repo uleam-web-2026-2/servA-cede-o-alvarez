@@ -4,8 +4,14 @@
 
 export type Rol = 'cliente' | 'nutricionista';
 
-export const ESTADOS_PLAN = ['solicitado', 'en_revision', 'activo', 'pagada', 'finalizado'] as const;
+export const ESTADOS_PLAN = ['solicitado', 'en_revision', 'activo', 'pagada', 'finalizado', 'cancelado'] as const;
 export type EstadoPlan = (typeof ESTADOS_PLAN)[number];
+
+/** Las etapas del recorrido normal de un plan. «Cancelado» lo corta: no es una etapa más. */
+export const RECORRIDO_PLAN: readonly EstadoPlan[] = ['solicitado', 'en_revision', 'activo', 'pagada', 'finalizado'];
+
+/** Tarjeta (la resuelve la pasarela), efectivo en el local o DeUna (los confirma el nutricionista). */
+export type MedioPago = 'tarjeta' | 'efectivo' | 'deuna';
 
 /** Respuesta de /planes y /planes/{id}. */
 export interface Plan {
@@ -101,14 +107,22 @@ export interface Pago {
   plan_id: number;
   monto: number;
   cupon: string;
-  estado: 'pendiente' | 'aprobado' | 'rechazado';
+  estado: 'pendiente' | 'aprobado' | 'rechazado' | 'vencido' | 'anulado';
   monto_cobrado: number;
   motivo: string;
   creado: string;
+  /** Sin medio, el pago es con tarjeta (pagos anteriores al cambio). */
+  medio?: MedioPago;
+  /** Hasta cuándo se puede confirmar un pago en efectivo o con DeUna. */
+  vence_en?: string;
+  /** Solo DeUna: la referencia que la persona escribe al transferir. */
+  referencia?: string;
+  comprobante?: string;
 }
 
 export interface NuevoPago {
-  tarjeta: string;
+  medio?: MedioPago;
+  tarjeta?: string;
   cupon?: string;
 }
 

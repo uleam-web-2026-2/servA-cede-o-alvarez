@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, Clock3, Archive } from 'lucide-react';
+import { Archive, Ban, CircleCheck, CircleDashed, Clock3 } from 'lucide-react';
 import type { EstadoPlan as Estado } from '../../api/tipos';
 import { ETIQUETA_ESTADO } from '../../utilidades/formato';
 
@@ -8,6 +8,7 @@ const ICONO = {
   activo: CircleCheck,
   pagada: CircleCheck,
   finalizado: Archive,
+  cancelado: Ban,
 };
 
 /** Insignia del estado: icono y texto, nunca solo color. */

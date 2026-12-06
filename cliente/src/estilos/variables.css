@@ -22,6 +22,8 @@
   --estado-activo-texto: #166534;
   --estado-finalizado-fondo: #dbeafe;
   --estado-finalizado-texto: #1e40af;
+  --estado-cancelado-fondo: #fee2e2;
+  --estado-cancelado-texto: #991b1b;
 
   /* Tipografía: Inter, escala de cuarta justa (1.25) */
   --fuente: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

@@ -32,6 +32,30 @@ export const CONSULTA_EMBUDO_POR_ORIGEN = `query EmbudoPorOrigen {
   }
 }`;
 
+export const CONSULTA_PAGOS_POR_MEDIO = `query PagosPorMedio {
+  pagosPorMedio {
+    medio
+    aprobados
+    porConfirmar
+    vencidos
+    anulados
+    rechazados
+    montoCobrado
+  }
+}`;
+
+export interface PagosPorMedio {
+  pagosPorMedio: {
+    medio: string;
+    aprobados: number;
+    porConfirmar: number;
+    vencidos: number;
+    anulados: number;
+    rechazados: number;
+    montoCobrado: number;
+  }[];
+}
+
 export interface PlanesPorEstado {
   planesPorEstado: { estado: string; cantidad: number }[];
 }

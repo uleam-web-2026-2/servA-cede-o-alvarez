@@ -459,7 +459,7 @@
 
 @media (min-width: 768px) {
   .resumen-estados {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
@@ -901,8 +901,53 @@
   background: var(--texto-suave);
 }
 
+.barras__barra--cancelado {
+  background: var(--error);
+}
+
 .barras__valor {
   text-align: right;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+/* Cambio del cliente: medio de pago, referencia DeUna y confirmación del nutricionista. */
+.pago__medios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2) var(--e4);
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--e3);
+}
+
+.pago__medios legend {
+  font-weight: 600;
+  margin-bottom: var(--e2);
+}
+
+.pago__medio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.pago__referencia {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding: var(--e3);
+  border: 2px dashed var(--primario);
+  border-radius: var(--radio, 0.75rem);
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
+  overflow-wrap: anywhere;
+}
+
+.confirmar-pago {
+  display: grid;
+  gap: var(--e3);
 }

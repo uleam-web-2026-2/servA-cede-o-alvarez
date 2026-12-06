@@ -1,15 +1,29 @@
 package planes
 
 import (
+	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/uleam-web-2026-2/servA-cede-o-alvarez/internal/sesion"
 )
 
 // ServicioPlan contiene las reglas de la entidad Plan y no conoce HTTP.
 type ServicioPlan struct {
-	repo   Repositorio
-	avisos Avisador
+	repo     Repositorio
+	avisos   Avisador
+	anulador AnuladorDePagos
+}
+
+// AnuladorDePagos anula los pagos por confirmar de un plan que se cancela.
+// El servicio no sabe cómo se guardan los pagos: solo pide anularlos.
+type AnuladorDePagos interface {
+	AnularPendientes(ctx context.Context, planID uint) (int64, error)
+}
+
+// AnularPagosCon conecta quién anula los pagos al cancelar un plan.
+func (s *ServicioPlan) AnularPagosCon(a AnuladorDePagos) {
+	s.anulador = a
 }
 
 func NuevoServicio(repo Repositorio) *ServicioPlan {
@@ -169,6 +183,13 @@ func (s *ServicioPlan) CambiarEstadoComo(id uint, nuevoEstado, cuentaNutricionis
 	}
 	if err := s.repo.Guardar(&plan); err != nil {
 		return Plan{}, err
+	}
+	// Cancelar con un pago por confirmar: ese pago ya no vale. Si la anulación
+	// fallara, confirmar el pago de un plan cancelado igual responde 409.
+	if nuevoEstado == "cancelado" && s.anulador != nil {
+		if _, err := s.anulador.AnularPendientes(context.Background(), plan.ID); err != nil {
+			slog.Warn("no se pudieron anular los pagos del plan cancelado", "plan_id", plan.ID, "error", err)
+		}
 	}
 	// Después de guardar: no se avisa de un estado que no quedó en la base.
 	// Se le avisa solo al dueño del plan, y a nadie más.
