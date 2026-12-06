@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -90,7 +91,7 @@ func Cargar() (Config, error) {
 	if err != nil || c.LimiteIA < 1 || c.LimiteIA > 20 {
 		return c, fmt.Errorf("LIMITE_IA_POR_HORA debe ser un entero de 1 a 20, llego %q", limite)
 	}
-	c.OrigenFront = os.Getenv("ORIGEN_FRONT")
+	c.OrigenFront = strings.TrimRight(strings.TrimSpace(os.Getenv("ORIGEN_FRONT")), "/")
 	if c.OrigenFront == "" {
 		c.OrigenFront = "http://localhost:5173"
 	}
