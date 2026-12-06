@@ -288,7 +288,10 @@ paths:
         solicitado → activo está prohibido y devuelve 422 cuando el token
         es válido y pertenece a un nutricionista. PUT no cambia el estado.
         «pagada» no se asigna por PATCH (422): solo la pone la API al recibir
-        cobro_resuelto aprobado, y desde pagada solo se pasa a finalizado.
+        cobro_resuelto aprobado o al confirmarse un pago en efectivo, y desde
+        pagada solo se pasa a finalizado. Un plan solicitado, en_revision o
+        activo se puede pasar a «cancelado»; si tenía un pago por confirmar,
+        de cualquier medio, ese pago queda «anulado».
       requestBody:
         required: true
         content:
@@ -380,21 +383,34 @@ paths:
         schema: {type: integer, minimum: 1}
     post:
       operationId: pagarPlan
-      summary: Solicita un pago de prueba para un plan activo
+      summary: Solicita un pago de prueba para un plan activo, con tarjeta o en efectivo
       description: >-
-        Solo el cliente dueño del plan, con el plan en «activo». La API guarda la
-        solicitud y publica cobro_pedido en la cola en una sola transacción, y
-        responde 202 con el pago «pendiente» aunque pagos esté detenido. Solo se
-        aceptan las tarjetas de prueba 4242 4242 4242 4242 (se aprueba) y
+        Solo el cliente dueño del plan, con el plan en «activo». Con tarjeta
+        (medio «tarjeta» o sin medio), la API guarda la solicitud y publica
+        cobro_pedido en la cola en una sola transacción, y responde 202 con el
+        pago «pendiente» aunque pagos esté detenido. Solo se aceptan las
+        tarjetas de prueba 4242 4242 4242 4242 (se aprueba) y
         4000 0000 0000 0002 (se rechaza); cualquier otra responde 422
-        tarjeta_no_permitida. Un segundo pago mientras hay uno pendiente o
-        aprobado responde 409 pago_en_curso.
+        tarjeta_no_permitida. En efectivo (medio «efectivo», en el local), no
+        lleva tarjeta ni pasa por la cola: queda «pendiente» con vence_en a las
+        2 horas, hasta que el nutricionista lo confirma con
+        POST /planes/{id}/pago/confirmar. Si nadie lo confirma a tiempo, se
+        vence y el plan queda libre para pagarse otra vez. Un segundo pago
+        mientras hay uno pendiente (sin vencer) o aprobado responde 409
+        pago_en_curso; un plan ya pagado, por cualquier medio, responde 422
+        pago_no_permitido.
       requestBody:
         required: true
         content:
           application/json:
             schema: {$ref: '#/components/schemas/PagoNuevo'}
-            example: {tarjeta: '4242 4242 4242 4242', cupon: BIENVENIDA10}
+            examples:
+              tarjeta:
+                summary: Con tarjeta de prueba y cupón
+                value: {medio: tarjeta, tarjeta: '4242 4242 4242 4242', cupon: BIENVENIDA10}
+              efectivo:
+                summary: En efectivo, en el local
+                value: {medio: efectivo}
       responses:
         '202':
           description: Pago pendiente
@@ -419,6 +435,44 @@ paths:
         '401': {$ref: '#/components/responses/Error401'}
         '403': {$ref: '#/components/responses/Error403'}
         '404': {$ref: '#/components/responses/Error404'}
+
+  /planes/{id}/pago/confirmar:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    post:
+      operationId: confirmarPagoPlan
+      summary: El nutricionista confirma el pago en efectivo; solo nutricionistas
+      description: >-
+        Solo el nutricionista (con el rol cliente, 403). El pago en efectivo se
+        confirma sin número de comprobante. Al confirmarse, el pago queda
+        «aprobado», el plan pasa a «pagada», igual que con tarjeta, y el dueño
+        recibe el aviso por WebSocket. Si el plan se canceló mientras el pago
+        estaba por confirmar, responde 409 pago_anulado y el plan sigue
+        cancelado; si el pago venció, 409 pago_vencido; si ya estaba
+        confirmado, 409 pago_ya_confirmado. Un pago con tarjeta no se confirma
+        a mano (409 pago_con_tarjeta).
+      responses:
+        '200':
+          description: Pago confirmado; el plan quedó pagado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean, const: true}
+                  datos: {$ref: '#/components/schemas/Pago'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409':
+          description: El pago ya no vale (pago_anulado, pago_vencido), ya estaba confirmado (pago_ya_confirmado) o es con tarjeta (pago_con_tarjeta)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
 
   /clientes:
     get:
@@ -1116,7 +1170,7 @@ components:
         error: {type: string}
     EstadoPlan:
       type: string
-      enum: [solicitado, en_revision, activo, pagada, finalizado]
+      enum: [solicitado, en_revision, activo, pagada, finalizado, cancelado]
     Plan:
       type: object
       required: [ID, Nombre, CaloriasDiarias, Estado]
@@ -1175,8 +1229,12 @@ components:
     PagoNuevo:
       type: object
       additionalProperties: false
-      required: [tarjeta]
+      description: Con tarjeta, «tarjeta» es obligatoria. En efectivo no lleva tarjeta ni cupón.
       properties:
+        medio:
+          type: string
+          enum: [tarjeta, efectivo]
+          default: tarjeta
         tarjeta:
           type: string
           description: Una de las dos tarjetas de prueba; se aceptan con o sin espacios.
@@ -1190,10 +1248,15 @@ components:
         plan_id: {type: integer, readOnly: true}
         monto: {type: integer, description: Centavos}
         cupon: {type: string}
-        estado: {type: string, enum: [pendiente, aprobado, rechazado]}
+        estado: {type: string, enum: [pendiente, aprobado, rechazado, vencido, anulado]}
         monto_cobrado: {type: integer, description: Centavos}
         motivo: {type: string}
         creado: {type: string, format: date-time}
+        medio: {type: string, enum: [tarjeta, efectivo]}
+        vence_en:
+          type: string
+          format: date-time
+          description: Hasta cuándo se puede confirmar un pago en efectivo; la tarjeta no vence.
     Credenciales:
       type: object
       required: [usuario, clave]

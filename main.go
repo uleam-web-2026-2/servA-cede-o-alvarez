@@ -139,6 +139,10 @@ func main() {
 	servicioPagos := pagos.NuevoServicio(repoPagos, servicioPlanes)
 	servicioPagos.AvisarCon(avisos)
 	servicioPagos.AnotarEmbudoEn(&almacen.EmbudoGorm{DB: db})
+	// Cambio del cliente: pago en efectivo confirmado por el nutricionista, y
+	// al cancelar un plan se anulan sus pagos por confirmar.
+	servicioPagos.ConfirmarCon(repoPagos)
+	servicioPlanes.AnularPagosCon(repoPagos)
 	pagos.NuevoManejador(servicioPagos).Rutas(r, tokens)
 	repoSeguimiento := &seguimiento.RepositorioGorm{DB: db}
 	servicioSeguimiento := seguimiento.NuevoServicio(repoSeguimiento)
