@@ -52,8 +52,8 @@ La versión publicada usa tres servicios en Render desde la rama `hito3`:
 - API: https://nutribalance-api-56gx.onrender.com
 - Microservicio de pagos: https://nutribalance-pagos.onrender.com
 
-Las bases de producción son PostgreSQL en Neon: `my-first-project` para la API y
-`nutribalance-pagos` para pagos. Los secretos se configuran únicamente en Render.
+Las bases de producción son PostgreSQL en Neon: una para la API y otra para
+pagos. Los secretos se configuran únicamente en Render.
 
 Variables principales de la API: `DATABASE_URL`, `PUERTO`, `ORIGEN_FRONT`,
 `CLAVE_FIRMA`, `CLIENTE_DEMO_CLAVE`, `CLIENTE_DOS_DEMO_CLAVE`,
