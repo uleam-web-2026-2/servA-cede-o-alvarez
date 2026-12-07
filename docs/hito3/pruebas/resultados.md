@@ -10,8 +10,8 @@ En cada tarea: «Sí», «Con ayuda» o «No», y el tiempo. Si una persona se t
 
 | Persona | Fecha | Perfil | Consentimiento | No es del curso | Tarea 1 | Tarea 2 | Tarea 3 | Tarea 4 | Dónde se trabó | SUS |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P1 | 2026-12-06 | Trabaja, no estudia, 20 años | Sí | Sí | Sí · 1:50 | Sí · 1:30 | Sí · 1:10 | Sí · 2:35 | Pidió que la aplicación refleje imágenes; Para hacer una dieta son demasiadas cosas; Pidió que la aplicación le dé actividades físicas y registre si es sedentario o activo | Pendiente |
-| P2 | 2026-12-06 | Trabaja, no estudia, 19 años | Sí | Sí | Sí · 1:00 | Sí · 0:45 | Sí · 4:00 | Sí · 1:20 | El usuario con un espacio no fue aceptado al crear la cuenta; Al registrar los consumos sugeridos por la IA salió «Los datos no cumplen las reglas del negocio» y los anotó uno por uno; Pidió que la aplicación refleje imágenes; Para hacer una dieta son demasiadas cosas; Pidió que la aplicación le dé actividades físicas y registre si es sedentario o activo | Pendiente |
+| P1 | 2026-12-06 | Trabaja, no estudia, 20 años | Sí | Sí | Sí · 1:50 | Sí · 1:30 | Sí · 1:10 | Sí · 2:35 | Pidió que la aplicación refleje imágenes; Para hacer una dieta son demasiadas cosas; Pidió que la aplicación le dé actividades físicas y registre si es sedentario o activo | 52.5 |
+| P2 | 2026-12-06 | Trabaja, no estudia, 19 años | Sí | Sí | Sí · 1:00 | Sí · 0:45 | Sí · 4:00 | Sí · 1:20 | El usuario con un espacio no fue aceptado al crear la cuenta; Al registrar los consumos sugeridos por la IA salió «Los datos no cumplen las reglas del negocio» y los anotó uno por uno; Pidió que la aplicación refleje imágenes; Para hacer una dieta son demasiadas cosas; Pidió que la aplicación le dé actividades físicas y registre si es sedentario o activo | 52.5 |
 | P3 | 2026-12-06 | Estudiante universitario, 22 años | Sí | Sí | Sí · 2:10 | Sí · 1:45 | Sí · 1:20 | Sí · 2:05 | No presentó dificultades importantes; sugirió organizar mejor los consumos registrados | 75 |
 | P4 | 2026-12-06 | Comerciante, 35 años | Sí | Sí | Sí · 3:40 | Sí · 4:10 | No · 3:00 | Sí · 3:30 | Tuvo dudas al solicitar el plan y no comprendió cómo registrar los alimentos en consumos | 37.5 |
 | P5 | 2026-12-06 | Trabajador independiente, 29 años | Sí | Sí | Sí · 1:50 | Sí · 2:00 | Sí · 1:15 | Sí · 2:20 | No presentó dificultades importantes; sugirió agregar gráficos de progreso e historial de consumos | 90 |
@@ -22,8 +22,8 @@ Las diez respuestas de cada persona, del 1 al 5. Puntaje: en las frases impares 
 
 | Persona | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Puntaje |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| P1 | | | | | | | | | | | |
-| P2 | | | | | | | | | | | |
+| P1 | 4 | 3 | 2 | 5 | 5 | 4 | 5 | 4 | 4 | 3 | 52.5 |
+| P2 | 4 | 5 | 5 | 3 | 4 | 4 | 5 | 4 | 3 | 4 | 52.5 |
 | P3 | 4 | 2 | 4 | 2 | 4 | 2 | 4 | 2 | 4 | 2 | 75 |
 | P4 | 3 | 4 | 3 | 4 | 3 | 4 | 3 | 4 | 3 | 4 | 37.5 |
 | P5 | 5 | 1 | 4 | 2 | 5 | 1 | 4 | 2 | 5 | 1 | 90 |
