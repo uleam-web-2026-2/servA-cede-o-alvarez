@@ -12,6 +12,7 @@ import { Boton } from '../componentes/ui/Boton';
 import { Campo } from '../componentes/ui/Campo';
 import { CuponBienvenida } from '../componentes/CuponBienvenida';
 import { Marca } from '../componentes/navegacion/Marca';
+import { IlustracionPlato } from '../componentes/ui/IlustracionPlato';
 
 const esquemaLogin = z.object({
   usuario: z.string().trim().min(1, 'Escribe tu usuario.'),
@@ -56,6 +57,7 @@ export function Login() {
     <div className="login">
       <section className="login__presentacion" aria-hidden="true">
         <Marca />
+        <IlustracionPlato />
         <p className="login__lema">Tu plan de alimentación, revisado por un nutricionista y seguido día a día.</p>
       </section>
       <main className="login__panel">

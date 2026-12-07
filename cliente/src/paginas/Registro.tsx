@@ -12,6 +12,7 @@ import { Boton } from '../componentes/ui/Boton';
 import { Campo } from '../componentes/ui/Campo';
 import { leerLlegada } from '../utilidades/origen';
 import { esquemaRegistro, type ValoresRegistro } from '../validacion/esquemas';
+import { IlustracionPlato } from '../componentes/ui/IlustracionPlato';
 
 export function Registro() {
   const { sesion, iniciar } = useSesion();
@@ -38,6 +39,7 @@ export function Registro() {
     <div className="login">
       <section className="login__presentacion" aria-hidden="true">
         <Marca />
+        <IlustracionPlato />
         <p className="login__lema">Crea tu cuenta y pide un plan de alimentación revisado por un nutricionista.</p>
       </section>
       <main className="login__panel">

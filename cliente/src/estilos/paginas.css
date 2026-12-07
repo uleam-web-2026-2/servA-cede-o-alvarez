@@ -560,6 +560,12 @@
     color: #ffffff;
   }
 
+  .ilustracion-plato {
+    width: min(280px, 80%);
+    height: auto;
+    justify-self: center;
+  }
+
   .login__lema {
     max-width: 22ch;
     font-size: var(--texto-2xl);
