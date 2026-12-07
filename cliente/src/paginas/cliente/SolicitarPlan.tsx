@@ -12,11 +12,19 @@ import { useToasts } from '../../componentes/ui/toast-contexto';
 import { comoNumero, esquemaPlan, type ValoresPlan } from '../../validacion/esquemas';
 import { CabeceraPagina } from '../Cabecera';
 
+// Objetivos frecuentes: llenan el nombre y unas calorías de partida, que el
+// nutricionista ajusta al revisar. Así pedir un plan toma un solo clic.
+const OBJETIVOS = [
+  { nombre: 'Bajar de peso', calorias: 1600 },
+  { nombre: 'Mantener mi peso', calorias: 2000 },
+  { nombre: 'Ganar músculo', calorias: 2500 },
+] as const;
+
 export function SolicitarPlan() {
   const navegar = useNavigate();
   const queryClient = useQueryClient();
   const { mostrar } = useToasts();
-  const { register, handleSubmit, formState } = useForm<ValoresPlan>({
+  const { register, handleSubmit, formState, setValue, watch } = useForm<ValoresPlan>({
     resolver: zodResolver(esquemaPlan),
     mode: 'onTouched',
     defaultValues: { Nombre: '' },
@@ -41,6 +49,26 @@ export function SolicitarPlan() {
       />
       <Tarjeta>
         <form className="formulario" noValidate onSubmit={handleSubmit((valores) => solicitar.mutate(valores))}>
+          <fieldset className="objetivos">
+            <legend className="campo__etiqueta">¿Qué quieres lograr?</legend>
+            <div className="objetivos__opciones">
+              {OBJETIVOS.map((objetivo) => (
+                <button
+                  key={objetivo.nombre}
+                  type="button"
+                  className="objetivos__opcion"
+                  aria-pressed={watch('Nombre') === objetivo.nombre}
+                  onClick={() => {
+                    setValue('Nombre', objetivo.nombre, { shouldValidate: true });
+                    setValue('CaloriasDiarias', objetivo.calorias, { shouldValidate: true });
+                  }}
+                >
+                  {objetivo.nombre}
+                </button>
+              ))}
+            </div>
+            <p className="texto-suave">Elige uno y completamos el resto por ti; puedes cambiarlo abajo.</p>
+          </fieldset>
           <Campo
             etiqueta="Nombre del plan"
             placeholder="Ej.: Plan semanal bajo en calorías"

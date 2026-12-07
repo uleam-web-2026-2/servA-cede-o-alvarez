@@ -912,3 +912,43 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
+
+/* Objetivos rápidos al solicitar un plan */
+.objetivos {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--e2);
+}
+
+.objetivos__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.objetivos__opcion {
+  padding: var(--e2) var(--e4);
+  border: 1px solid var(--borde, #d0d7d3);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.objetivos__opcion:hover {
+  border-color: var(--primario);
+}
+
+.objetivos__opcion[aria-pressed='true'] {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: #ffffff;
+}
+
+.objetivos__opcion:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
