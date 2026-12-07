@@ -90,7 +90,7 @@ ORDER BY registrados DESC;
 - **Analítica de un tercero:** Cloudflare Web Analytics. Se carga solo si el build tiene `VITE_CF_ANALYTICS_TOKEN` (el token es público, va en la página).
 - **Tarjeta al compartir:** `og:title`, `og:description` y `og:image` (`/og.png`, 1200 × 630) en `cliente/index.html`. En el build publicado, `VITE_URL_PUBLICA` completa la dirección absoluta de la imagen.
 
-## 7 · La IA
+## 5 · La IA
 
 - **La función:** «Anotar con una frase». El cliente escribe lo que comió («desayuné avena con un banano») y la API devuelve los consumos sugeridos del catálogo, con sus gramos. La IA no guarda nada: la persona revisa la sugerencia y la confirma con `POST /consumos`, o lleva cada alimento al formulario para ajustarlo.
 - **Ruta:** `POST /consumos/interpretar`, solo el rol cliente, con sesión.
