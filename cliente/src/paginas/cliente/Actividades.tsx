@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { claves } from '../../api/claves';
 import { mensajeDeError } from '../../api/cliente-http';
@@ -16,6 +17,39 @@ import { ahoraParaCampo, campoAIso, formatearFechaHora, ordenarPorFechaDesc } fr
 import { comoNumero, esquemaActividad, type ValoresActividad } from '../../validacion/esquemas';
 import { CabeceraPagina } from '../Cabecera';
 
+// Ideas de actividad según cómo se mueve hoy la persona. Son puntos de partida:
+// al elegir una, se copia al formulario para registrarla.
+type Nivel = 'sedentario' | 'activo' | 'limitacion';
+const NIVELES: { clave: Nivel; etiqueta: string; ideas: { tipo: string; minutos: number }[] }[] = [
+  {
+    clave: 'sedentario',
+    etiqueta: 'Me muevo poco',
+    ideas: [
+      { tipo: 'Caminata suave', minutos: 20 },
+      { tipo: 'Estiramientos', minutos: 10 },
+      { tipo: 'Subir escaleras', minutos: 10 },
+    ],
+  },
+  {
+    clave: 'activo',
+    etiqueta: 'Hago ejercicio',
+    ideas: [
+      { tipo: 'Trote', minutos: 30 },
+      { tipo: 'Bicicleta', minutos: 40 },
+      { tipo: 'Fuerza con el propio peso', minutos: 30 },
+    ],
+  },
+  {
+    clave: 'limitacion',
+    etiqueta: 'Tengo alguna limitación física',
+    ideas: [
+      { tipo: 'Natación o ejercicios en agua', minutos: 20 },
+      { tipo: 'Bicicleta estática suave', minutos: 15 },
+      { tipo: 'Movilidad sentado', minutos: 10 },
+    ],
+  },
+];
+
 const columnas: Columna<ActividadFisica>[] = [
   { clave: 'tipo', titulo: 'Actividad', celda: (a) => a.tipo },
   { clave: 'duracion', titulo: 'Duración', numerica: true, celda: (a) => `${a.duracion_min} min` },
@@ -27,7 +61,8 @@ export function Actividades() {
   const { mostrar } = useToasts();
   const actividades = useQuery({ queryKey: claves.actividades(), queryFn: () => listarActividades() });
 
-  const { register, handleSubmit, formState, reset } = useForm<ValoresActividad>({
+  const [nivel, setNivel] = useState<Nivel>('sedentario');
+  const { register, handleSubmit, formState, reset, setValue } = useForm<ValoresActividad>({
     resolver: zodResolver(esquemaActividad),
     defaultValues: { tipo: '', fecha_hora: ahoraParaCampo() },
   });
@@ -81,6 +116,47 @@ export function Actividades() {
               Registrar actividad
             </Boton>
           </form>
+        </Tarjeta>
+
+        <Tarjeta titulo="Ideas para moverte">
+          <div className="formulario">
+            <fieldset className="objetivos">
+              <legend className="campo__etiqueta">¿Cómo te mueves hoy?</legend>
+              <div className="objetivos__opciones">
+                {NIVELES.map((n) => (
+                  <button
+                    key={n.clave}
+                    type="button"
+                    className="objetivos__opcion"
+                    aria-pressed={nivel === n.clave}
+                    onClick={() => setNivel(n.clave)}
+                  >
+                    {n.etiqueta}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <ul className="ideas-actividad">
+              {NIVELES.find((n) => n.clave === nivel)?.ideas.map((idea) => (
+                <li key={idea.tipo}>
+                  <span>
+                    {idea.tipo} · {idea.minutos} min
+                  </span>
+                  <Boton
+                    type="button"
+                    variante="fantasma"
+                    onClick={() => {
+                      setValue('tipo', idea.tipo, { shouldValidate: true });
+                      setValue('duracion_min', idea.minutos, { shouldValidate: true });
+                    }}
+                  >
+                    Usar
+                  </Boton>
+                </li>
+              ))}
+            </ul>
+            <p className="texto-suave">Si tienes una lesión o una enfermedad, consulta antes con tu médico.</p>
+          </div>
         </Tarjeta>
 
         <Tarjeta titulo="Historial">

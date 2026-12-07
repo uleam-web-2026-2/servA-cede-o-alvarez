@@ -952,3 +952,21 @@
   outline: 2px solid var(--primario);
   outline-offset: 2px;
 }
+
+/* Ideas de actividad física */
+.ideas-actividad {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e2);
+}
+
+.ideas-actividad li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  padding: var(--e2) 0;
+  border-bottom: 1px solid var(--borde);
+}
