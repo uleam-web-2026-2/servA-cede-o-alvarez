@@ -297,3 +297,136 @@ Un tercer servicio aparte para el MCP, porque lo que hace la IA no dispararía e
 #### Por qué
 
 Si la regla «solo el nutricionista cambia el estado» se quedaba en el enrutador HTTP, la IA se la saltaba, porque el MCP es otra puerta. En el servicio, la IA no puede más que la persona: un cliente que pide `cambiar_estado` recibe `403` y el plan no cambia, igual que en la API.
+
+## Hito 3 · resumen de las ocho decisiones exigidas
+
+Esta sección reúne las decisiones del hito en un mismo formato. Los apartados
+anteriores conservan la explicación técnica y las pruebas de cada elección.
+
+### H3-1 · Cola de pagos
+
+**Qué elegimos:** una cola persistida en la tabla `cola.mensajes` de la base de
+la API. La solicitud de pago y el mensaje `cobro_pedido` se guardan en una
+misma transacción; el microservicio `pagos` consume el mensaje y publica
+`cobro_resuelto`.
+
+**Qué descartamos:** una llamada HTTP directa de la API al microservicio y un
+broker externo para esta entrega.
+
+**Por qué:** la API puede responder `202` y conservar el pago pendiente aunque
+`pagos` esté detenido. La cola permite reintentos, evita perder mensajes y
+mantiene el alcance de infraestructura del proyecto.
+
+### H3-2 · Idempotencia y un pago activo
+
+**Qué elegimos:** una clave única por solicitud, respaldada por una restricción
+`UNIQUE` en `solicitudes_pago`, una clave primaria en `pagos.cobros` y un índice
+único parcial para impedir dos pagos `pendiente` o `aprobado` del mismo plan.
+
+**Qué descartamos:** confiar únicamente en que el cliente web no repita el
+botón o hacer una comprobación seguida de un `INSERT` sin restricción en la
+base.
+
+**Por qué:** dos clics, reintentos o mensajes duplicados no deben producir dos
+cobros. La base garantiza la regla incluso si existen solicitudes simultáneas;
+los mensajes repetidos reutilizan el resultado ya registrado.
+
+### H3-3 · Microservicio y separación de bases
+
+**Qué elegimos:** `pagos/` como módulo, imagen y base independientes. La API
+no consulta las tablas de pagos; ambos servicios solo comparten la cola por
+`COLA_URL`. El servicio de pagos conserva únicamente los últimos cuatro dígitos
+de la tarjeta.
+
+**Qué descartamos:** guardar los cobros dentro de la base principal o enviar
+tarjetas reales entre servicios.
+
+**Por qué:** separamos responsabilidades y reducimos la exposición de datos
+de pago. Además, la API valida las dos tarjetas de prueba permitidas antes de
+publicar el mensaje.
+
+### H3-4 · Cambio anunciado: efectivo, DeUna y cancelación
+
+**Qué elegimos:** permitir `tarjeta`, `efectivo` y `deuna`. El efectivo vence a
+las 2 horas; DeUna vence a las 24 horas y requiere una referencia y un número
+de comprobante. El nutricionista confirma esos dos medios. Si se cancela un
+plan con un pago pendiente, el pago pasa a `anulado` y una confirmación
+posterior responde `409`.
+
+**Qué descartamos:** enviar efectivo o DeUna al microservicio de tarjeta,
+confirmar pagos sin control del nutricionista o dejar un pago pendiente activo
+después de cancelar el plan.
+
+**Por qué:** son medios con flujos de confirmación distintos. La referencia y
+el comprobante permiten relacionar una transferencia con el plan; el
+vencimiento libera el plan para otro intento y la anulación evita confirmar un
+pago de un plan que ya no está vigente.
+
+### H3-5 · WebSocket para avisos
+
+**Qué elegimos:** WebSocket en `/ws` para avisar al dueño del plan y al rol
+administrativo cuando corresponde. El aviso se emite después de aplicar el
+resultado del pago o el cambio de estado.
+
+**Qué descartamos:** depender solamente de sondeo periódico o usar SSE.
+
+**Por qué:** el cliente recibe el cambio sin recargar y se reducen peticiones
+repetitivas. WebSocket también deja preparada la integración con una futura
+aplicación móvil; el token se valida al abrir la conexión y el origen se
+restringe.
+
+### H3-6 · GraphQL para reportes y REST para operaciones
+
+**Qué elegimos:** mantener las escrituras y operaciones del negocio en REST, y
+usar `POST /graphql` únicamente para reportes del nutricionista: estados de
+planes, alimentos consumidos, embudo y pagos por medio. Se aplica una
+profundidad máxima de 6.
+
+**Qué descartamos:** convertir toda la API a GraphQL y usar generación de
+código adicional para las consultas del hito.
+
+**Por qué:** los reportes necesitan combinar datos y cada pantalla solicita
+campos distintos; GraphQL evita respuestas excesivas. REST conserva códigos
+HTTP y contratos claros para autenticación, planes y pagos.
+
+### H3-7 · Dos proveedores para la IA
+
+**Qué elegimos:** una interfaz común `Modelo` con adaptadores para Gemini y
+Groq. El proveedor y el modelo se cambian mediante variables de entorno; la
+API valida que los alimentos y las cantidades pertenezcan al catálogo antes de
+mostrar una sugerencia para guardar.
+
+**Qué descartamos:** llamar al proveedor desde el navegador, guardar la clave
+en el cliente o permitir que la IA escriba consumos directamente en la base.
+
+**Por qué:** las claves no se exponen y el negocio conserva el control sobre
+alimentos, cantidades y confirmación. Si un proveedor falla, se puede cambiar
+sin modificar el caso de uso.
+
+### H3-8 · MCP dentro de la API
+
+**Qué elegimos:** un servidor MCP en `POST /mcp` con cuatro herramientas:
+`mis_planes`, `ver_plan`, `solicitar_plan` y `cambiar_estado`. Las herramientas
+usan el token de la persona y reutilizan las reglas del servicio de planes.
+
+**Qué descartamos:** un tercer servicio MCP separado, herramientas para borrar
+planes y una herramienta para pagar solicitando tarjetas.
+
+**Por qué:** al vivir en la API, una acción MCP puede producir el mismo aviso
+WebSocket que una acción HTTP. Las reglas quedan en el servicio de dominio, de
+modo que un cliente recibe `403` al intentar cambiar estados y no puede saltar
+los permisos del REST.
+
+### Estado de verificación
+
+- Las decisiones se verifican con las pruebas Go, las pruebas del cliente,
+  Docker Compose y el Pull Request del cambio anunciado.
+- Las capturas de demostración se guardan en `docs/hito3/capturas/`.
+- Las pruebas con cinco usuarios quedan pendientes de incorporar cuando las
+  entregue el compañero. La evidencia de red social ya está documentada en
+  `docs/hito3/red_social/`, con sus capturas de TikTok, Cloudflare y embudo.
+- La funcionalidad de pagos está comprobada localmente y el despliegue remoto
+  fue corregido aplicando permisos al rol `pagos_app` en la base `pagos` de
+  Neon. Después del redespliegue, el servicio quedó operativo y la prueba de
+  pago remoto fue confirmada por el equipo. El error histórico de Render fue
+  `permission denied for schema public` y no representa el estado actual.

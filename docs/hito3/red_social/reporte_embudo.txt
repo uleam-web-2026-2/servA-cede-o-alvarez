@@ -1,0 +1,38 @@
+REPORTE DEL EMBUDO · HITO 3
+
+Fecha de publicación: 6 de diciembre de 2026, 04:00
+Red social: TikTok
+Publicación:
+https://www.tiktok.com/@xcghst/video/7716102940712340757?is_from_webapp=1&sender_device=pc&web_id=7666920589101516308
+Enlace de campaña:
+https://nutribalance-cliente.onrender.com/?ref=tiktok
+
+DATOS DE TIKTOK
+- Visualizaciones: 493
+- Me gusta: 20
+- Comentarios: 3
+- Compartidos: 2
+- Guardados: 4
+- Nuevos seguidores: 0
+
+DATOS DE CLOUDFLARE WEB ANALYTICS
+- Sitio filtrado: nutribalance-cliente.onrender.com
+- Periodo observado: últimas 24 horas
+- Bots excluidos: sí
+- Visitas: 31
+- Vistas de página: 162
+
+DATOS DEL EMBUDO EN LA APLICACIÓN
+- Origen: tiktok
+- Personas registradas: 4
+- Personas que pagaron con cupón: 1
+- Conversión registrada por la aplicación: 25 %
+
+INTERPRETACIÓN
+Cloudflare contabiliza visitas y vistas del sitio completo durante el periodo
+seleccionado. El reporte de la aplicación filtra específicamente el origen
+"tiktok" y registra 4 cuentas, de las cuales 1 completó el pago con cupón.
+La conversión es 1 / 4 = 25 %.
+
+Los datos de TikTok que todavía aparecen como "en procesamiento" se conservan
+como no disponibles al momento de la captura y no se reemplazan con estimaciones.

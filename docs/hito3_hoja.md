@@ -5,6 +5,43 @@
 Pareja: Santiago Joel Alvarez Mendoza · Alejandro Emilio Cedeño Zambrano  
 Producto: NutriBalance, planes y seguimiento nutricional
 
+## Direcciones y accesos de demostración
+
+### URLs públicas
+
+| Recurso | Dirección |
+|---|---|
+| Cliente web | https://nutribalance-cliente.onrender.com |
+| Cliente con campaña de ejemplo | https://nutribalance-cliente.onrender.com/?ref=tiktok |
+| API REST y WebSocket | https://nutribalance-api-56gx.onrender.com |
+| Salud de la API | https://nutribalance-api-56gx.onrender.com/salud |
+| Microservicio de pagos | https://nutribalance-pagos.onrender.com |
+| Salud de pagos | https://nutribalance-pagos.onrender.com/salud |
+| Contrato OpenAPI | `docs/openapi.yaml` en este repositorio |
+| Esquema GraphQL | `docs/esquema.graphql` en este repositorio |
+| Registro | `POST https://nutribalance-api-56gx.onrender.com/registro` |
+| Inicio de sesión | `POST https://nutribalance-api-56gx.onrender.com/login` |
+| Privacidad | `https://nutribalance-cliente.onrender.com/privacidad` |
+| MCP | `POST https://nutribalance-api-56gx.onrender.com/mcp` |
+
+La publicación de Render usa actualmente la rama `hito3`. La demostración del
+cambio anunciado se ejecuta localmente desde `cambio-del-cliente` mientras el
+pull request permanezca abierto.
+
+### Usuarios de ejemplo
+
+Las cuentas de demostración se crean mediante variables de entorno. En esta
+hoja se documentan únicamente sus nombres de usuario, nunca sus contraseñas:
+
+| Rol | Usuario | Uso |
+|---|---|---|
+| Cliente principal | `cliente_demo` | Sus propios planes, pagos y consumos |
+| Segundo cliente | `cliente_dos_demo` | Comprobar aislamiento entre clientes |
+| Nutricionista | `nutricionista_demo` | Revisar planes, confirmar pagos y consultar reportes |
+
+Las contraseñas se configuran solo de forma local o en Render y no forman
+parte de la evidencia ni del repositorio.
+
 ### 1. Plataforma del cliente
 
 - **Elegimos:** aplicación web responsive con React, Vite y TypeScript.
@@ -68,7 +105,7 @@ También ejecuta `govulncheck` en ambos módulos Go.
 
 | Paso | Qué pasa | Dónde queda |
 |---|---|---|
-| 1. Llega | Abre `https://<cliente>/?ref=tiktok`. El cliente web guarda el origen y la hora de llegada en el navegador. | `localStorage` (`nutribalance.llegada`) |
+| 1. Llega | Abre `https://nutribalance-cliente.onrender.com/?ref=tiktok`. El cliente web guarda el origen y la hora de llegada en el navegador. | `localStorage` (`nutribalance.llegada`) |
 | 2. Recibe el cupón | El inicio de sesión y el registro muestran el cupón `BIENVENIDA10` en un elemento con `data-cupon`. | Pantallas `/login` y `/registro` |
 | 3. Se registra | `POST /registro` envía `origen` y `llego_en`. La API crea la cuenta de cliente, guarda el origen en `usuarios.origen` y crea la fila del embudo. | `usuarios`, `eventos_embudo` (`llego_en`, `registrado_en`) |
 | 4. Paga con el cupón | El pago trae el cupón ya escrito. Cuando `cobro_resuelto` llega aprobado y el monto bajó, la API marca `completado_en` y el `cupon`. | `eventos_embudo` (`completado_en`, `cupon`) |
@@ -187,7 +224,7 @@ Quedan fuera borrar un plan (no se deshace). El pago se solicita con tarjeta, ef
 - **Pull request:** «Cambio del cliente», de `cambio-del-cliente` hacia `hito3` (la rama principal), abierto sin fusionar: https://github.com/uleam-web-2026-2/servA-cede-o-alvarez/pull/2.
 - **Qué pidió el cliente:** pagar también en efectivo en el local y con DeUna, con vencimiento si nadie confirma (2 horas el efectivo, 24 horas DeUna), y que cancelar un plan con el pago por confirmar anule ese pago.
 - **Cómo quedó en nuestro producto:** el registro que se paga es el plan. Agregamos el estado `cancelado` (desde solicitado, en revisión o activo). El efectivo y DeUna no pasan por el microservicio de pagos: los confirma el nutricionista con `POST /planes/{id}/pago/confirmar` (DeUna con el número de comprobante) y el plan pasa a `pagada` igual que con tarjeta, con el aviso por WebSocket. El vencimiento se decide en el servicio con un reloj que las pruebas adelantan. Los reportes de GraphQL tienen `pagosPorMedio`.
-- **Pruebas:** `TestCriterio8_…` y `TestCriterio9_…` (en `internal/pagos/criterios_test.go`), `TestCriterio1_…`, `TestCriterio2_…`, `TestCriterio4_…` y `TestCriterio5_…` (en `internal/pagos/criterios_deuna_test.go`) y `TestCriterio7_…` (en `internal/reportesgql/criterio7_test.go`). No se modificó ninguna prueba que existiera antes del cambio ni ningún archivo de `pagos/`.
+- **Pruebas:** `TestCriterio8_…` y `TestCriterio9_…` (en `internal/pagos/criterios_test.go`), `TestCriterio1_…`, `TestCriterio2_…`, `TestCriterio4_…` y `TestCriterio5_…` (en `internal/pagos/criterios_deuna_test.go`) y `TestCriterio7_…` (en `internal/reportesgql/criterio7_test.go`). No se modificó ninguna prueba existente ni la lógica del microservicio `pagos/`. Posteriormente se actualizaron únicamente sus dependencias de seguridad en `pagos/go.mod` y `pagos/go.sum`.
 
 Predicción (commit `2c20c50`) frente a lo que tocamos de verdad para los criterios 8 y 9 (hasta el commit `9fc0ee4`, `docs/hito3/listos-8-9.md`), sin contar `docs/`:
 
@@ -206,3 +243,96 @@ Predicción (commit `2c20c50`) frente a lo que tocamos de verdad para los criter
 | `internal/pagos/criterios_test.go` | Sí | Sí |
 
 Resultado: 11 de 11 archivos tocados estaban en la predicción (100 %) y se tocaron 11 de los 11 predichos (100 %). En esa parte se agregaron 723 líneas y se borraron 12.
+
+## Matriz de permisos
+
+| Recurso o ruta | Cliente | Nutricionista | Público |
+|---|---:|---:|---:|
+| `POST /registro` | — | — | Sí |
+| `POST /login` | Sí | Sí | Sí, para iniciar sesión |
+| `GET /planes` y planes propios | Sí | Sí | No |
+| Crear o solicitar plan | Sí, para sí mismo | Sí, para un cliente | No |
+| Cambiar estado de un plan | No | Sí | No |
+| Solicitar pago | Sí, en su plan | Según el flujo de administración | No |
+| Confirmar efectivo o DeUna | No | Sí | No |
+| `POST /graphql` | No: `403` | Sí | Sin token: `401` |
+| `POST /mcp` | Herramientas permitidas; cambiar estado: `403` | Sí | Sin token: `401` |
+| WebSocket `/ws` | Avisos de sus planes | Avisos administrativos | No |
+| `GET /privacidad` | Sí | Sí | Sí |
+
+Las reglas se aplican también en el servicio de dominio, no solo en los
+handlers HTTP; por eso REST, GraphQL, MCP y WebSocket respetan el mismo
+aislamiento.
+
+## Evidencias y demostraciones
+
+Las capturas locales se guardan en `docs/hito3/capturas/`. Actualmente están
+respaldadas las demostraciones de efectivo, DeUna, IA y reportes mediante:
+
+- `07_efectivo_pendiente.png`
+- `08_efectivo_confirmado.png`
+- `09_deuna_referencia.png`
+- `10_deuna_confirmado.png`
+- `11_ia_funcionando.png`
+- `12_reporte_graphql_medios.png`
+
+También existen capturas de texto de salud, tarjeta, cola, resiliencia e
+idempotencia.
+
+Las evidencias de red social y analítica están en
+`docs/hito3/red_social/`:
+
+- `01_tiktok_resumen.png`
+- `02_tiktok_fuente_trafico.png`
+- `03_tiktok_audiencia.png`
+- `04_tiktok_ubicaciones_edades.png`
+- `05_tiktok_interacciones.png`
+- `06_cloudflare_web_analytics.png`
+- `07_embudo_tiktok.png`
+- `README.md` y `reporte_embudo.txt`
+
+## Estado del despliegue
+
+La API, el cliente web y el microservicio de pagos están publicados en Render.
+El servicio de pagos tuvo inicialmente un error de permisos en el esquema
+`public` de su base Neon. Se corrigieron los permisos del rol `pagos_app`, se
+redesplegó el servicio y se confirmó un pago remoto aprobado. El flujo público
+queda:
+
+```text
+POST /planes/{id}/pago → pendiente → cobro_resuelto → aprobado → plan pagada
+```
+
+La salud pública de pagos se comprueba en:
+
+```text
+https://nutribalance-pagos.onrender.com/salud
+```
+
+## Pruebas con personas y red social
+
+Las evidencias que dependen de trabajo de campo se incorporarán cuando estén
+disponibles:
+
+- `docs/hito3/pruebas/`: cinco participantes, consentimiento, tareas, tiempos,
+  resultados, SUS, problemas encontrados y cambios antes/después.
+- `docs/hito3/red_social/`: publicación, fecha, estadísticas de la red social,
+  Cloudflare Web Analytics y reporte del embudo. Los datos y las imágenes
+  originales ya están incluidos en `README.md`, `reporte_embudo.txt` y los
+  archivos PNG de esa carpeta.
+
+No se inventan participantes, estadísticas, conversiones ni datos personales.
+
+## Checklist de entrega
+
+- [x] Plataforma web responsive, API REST, WebSocket, GraphQL, IA y MCP.
+- [x] Pagos con tarjeta, efectivo y DeUna, con vencimiento y cancelación.
+- [x] Cola, reintentos e idempotencia documentados y probados.
+- [x] Docker Compose y pruebas locales documentados.
+- [x] URLs públicas y usuarios de ejemplo sin contraseñas.
+- [x] Pull request `cambio-del-cliente` → `hito3` identificado y sin fusionar.
+- [x] Despliegue remoto de pagos corregido y pago remoto aprobado.
+- [ ] Capturas adicionales de vencimiento, cancelación, WebSocket, IA `503` y MCP.
+- [ ] Pruebas con cinco usuarios en `docs/hito3/pruebas/`.
+- [x] Datos de red social, Cloudflare y embudo documentados en `docs/hito3/red_social/`.
+- [x] Imágenes originales de TikTok, Cloudflare y embudo copiadas en esa carpeta.
